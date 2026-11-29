@@ -32,6 +32,12 @@ export default {
     return payload?respond(payload):respond({error:'Pack unavailable'},404);
    }
    if(request.method==='POST'&&url.pathname==='/api/submissions'){
+    // Count all attempts before parsing or touching D1. Never key by caller-chosen
+    // initials/request IDs, or accept X-Forwarded-For as the connection identity.
+    if(!env.SUBMISSION_LIMITER)return respond({error:'Score submissions are temporarily unavailable. Please retry later.'},503);
+    const ip=request.headers.get('CF-Connecting-IP')||'unknown';
+    const {success}=await env.SUBMISSION_LIMITER.limit({key:'submissions:'+ip});
+    if(!success){headers['Retry-After']='60';return respond({error:'Too many submission attempts. Wait a minute, then retry.'},429)}
     if(!request.headers.get('Content-Type')?.startsWith('application/json'))return respond({error:'Use application/json'},415);
     const reader=request.body?.getReader();if(!reader)return respond({error:'Invalid JSON'},400);
     let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>32768){await reader.cancel();return respond({error:'Request too large'},413)}chunks.push(value)}

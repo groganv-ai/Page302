@@ -110,7 +110,7 @@ test('Worker rejects forged scores without writes and keeps valid submissions an
   // Keep this runtime fixture open irrespective of the test machine's date.
   local.db.exec("UPDATE packs SET opens_at='2000-01-01T00:00:00.000Z',closes_at='2100-01-01T00:00:00.000Z'");
   const post=body=>worker.fetch(new Request('https://test/api/submissions',{method:'POST',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),{DB:db});
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),{DB:db,SUBMISSION_LIMITER:{limit:async()=>({success:true})}});
   try {
     assert.equal((await post({...input,score:999999999})).status,422);
     assert.equal(local.db.prepare('SELECT count(*) n FROM submissions').get().n,0);

@@ -80,6 +80,18 @@ async function main() {
     await trigger();assert.deepEqual(await (await request('/api/results/latest')).json(),final);
     assert.equal((await post({...input,requestId:'runtime_scheduler_closed'})).status,409);
     assert.equal((await request('/api/packs/999')).status,404);
+    // Exercise the real local rate-limit binding, not a mocked decision. Invalid
+    // requests consume allowance too, without creating any scoreboard entries.
+    let limited;
+    for(let i=0;i<20;i++){
+      const response=await request('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json'},body:'{'});
+      if(response.status===429){limited=response;break;}
+      assert.equal(response.status,400);
+    }
+    assert.ok(limited,'burst must reach the actual rate limiter');
+    assert.equal(limited.headers.get('Retry-After'),'60');
+    assert.equal((await request('/api/releases')).status,200);
+    console.log('PASS: real submission rate limiter returns 429/Retry-After while release reads remain available.');
     console.log('PASS: actual Cron handler closes pack 003, publishes one frozen result, opens 004, hides unreleased content and retries safely.');
     console.log('PASS: actual Worker/D1 runtime, 10 closed results, lookup, 12 saved answers, unchanged score/guesses, retry, conflicts, closed pack, CORS and body validation.');
   } finally { child.kill(); }

@@ -12,7 +12,7 @@ test('approved result rejects tampering, retries lost receipt, replays same pack
  store.db.prepare('INSERT INTO release_schedule VALUES(?,?,?,?)').run('003',JSON.stringify(require('../data/vggfax003.json')),'test',new Date().toISOString());
  const browser=await chromium.launch({headless:true,channel:process.env.TEST_BROWSER_CHANNEL||'msedge'});
  try{
-  const page=await browser.newPage({viewport:{width:1100,height:900}});let lose=true,forge=true;const errors=[];
+  const page=await browser.newPage({viewport:{width:1100,height:900}});let lose=true,forge=true,throttle=true;const errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.addInitScript(()=>window.PAGE302_SCORES_API='http://page302.test');
   const root=path.resolve(__dirname,'..');
@@ -21,6 +21,7 @@ test('approved result rejects tampering, retries lost receipt, replays same pack
    if(url.pathname==='/data/vggfax-manifest.json')return route.fulfill({json:{packs:['003']}});
    if(url.hostname!=='page302.test')return route.abort();
    if(url.pathname==='/api/submissions'){
+    if(throttle){throttle=false;return route.fulfill({status:429,json:{error:'Too many submission attempts.'}});}
     try{const input=route.request().postDataJSON();if(forge){forge=false;input.score++;}
      const receipt=await remote.submit(input);if(lose){lose=false;return route.abort()};return route.fulfill({json:receipt});}
     catch(e){return route.fulfill({status:e.status||500,json:{error:e.message}})}
@@ -46,9 +47,9 @@ test('approved result rejects tampering, retries lost receipt, replays same pack
   });
   const originalRequest=await page.evaluate(()=>scoreAttempt.requestId);
   const originalScore=await page.evaluate(()=>scoreAttempt.score);
-  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.27_002');
+  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.28_002');
   await page.evaluate(()=>{releaseState={enabled:true};updateBuildLabels();});
-  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.27_003');
+  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.28_003');
   await page.evaluate(()=>{releaseState=null;updateBuildLabels();});
   await page.locator('#scoreInitials').fill('vgg');
   await page.locator('#gameCompleteOverlay .completeDismiss').click();
@@ -57,6 +58,11 @@ test('approved result rejects tampering, retries lost receipt, replays same pack
   assert.equal(await page.locator('#scoreInitials').inputValue(),'vgg');
   assert.equal(store.db.prepare('SELECT count(*) n FROM submissions').get().n,0);
   await page.locator('#scoreInitials').fill('vgg');await page.locator('#submitScoreButton').click();
+  await page.waitForFunction(()=>document.getElementById('scoreSubmissionStatus').textContent.includes('WAIT A MINUTE'));
+  assert.equal(await page.evaluate(()=>scoreAttempt.requestId),originalRequest);
+  assert.equal(await page.evaluate(()=>scoreAttempt.score),originalScore);
+  assert.equal(store.db.prepare('SELECT count(*) n FROM submissions').get().n,0);
+  await page.locator('#submitScoreButton').click();
   await page.waitForFunction(()=>document.getElementById('scoreSubmissionStatus').textContent.includes('SCORE COULD NOT BE VERIFIED'));
   assert.equal(store.db.prepare('SELECT count(*) n FROM submissions').get().n,0);
   await page.locator('#submitScoreButton').click();
