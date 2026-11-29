@@ -59,7 +59,7 @@ async function submitCompletedScore(event) {
             if(typeof refreshCurrentStanding==='function')refreshCurrentStanding();
         }
     }catch(error){
-        if(scoreAttempt===attempt){button.disabled=false;button.textContent='RETRY SUBMISSION';scoreMessage(error.status===422?'SCORE COULD NOT BE VERIFIED · NOT SAVED · PLEASE REPORT THIS ISSUE':error.message==='Pack is not open'?'PACK CLOSED OR NOT YET OPEN · SCORE NOT SAVED':'SAVE NOT CONFIRMED · RETRY WITH THE SAME INITIALS');}
+        if(scoreAttempt===attempt){button.disabled=false;button.textContent='RETRY SUBMISSION';scoreMessage(error.status===429?'TOO MANY SUBMISSION ATTEMPTS · WAIT A MINUTE, THEN RETRY':error.status===422?'SCORE COULD NOT BE VERIFIED · NOT SAVED · PLEASE REPORT THIS ISSUE':error.message==='Pack is not open'?'PACK CLOSED OR NOT YET OPEN · SCORE NOT SAVED':'SAVE NOT CONFIRMED · RETRY WITH THE SAME INITIALS');}
     }finally{clearTimeout(timeout);attempt.saving=false;}
 }
 async function playAgainFromResult() {

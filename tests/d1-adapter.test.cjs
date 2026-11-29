@@ -36,7 +36,7 @@ test('D1 adapter matches local receipts, rankings and rarity; retries and refere
  }finally{local.close();shadow.close()}
 });
 test('Worker rejects unknown origins, malformed JSON and oversized bodies',async()=>{
- const {default:worker}=await import('../backend/cloudflare/worker.mjs');const store=new ScoreStore();const env={DB:binding(store.db),ALLOWED_ORIGINS:'http://localhost:8080'};
+ const {default:worker}=await import('../backend/cloudflare/worker.mjs');const store=new ScoreStore();const env={SUBMISSION_LIMITER:{limit:async()=>({success:true})},DB:binding(store.db),ALLOWED_ORIGINS:'http://localhost:8080'};
  try{const request=(body,origin='http://localhost:8080')=>new Request('https://preview.test/api/submissions',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body});
  assert.equal((await worker.fetch(request('{}','https://other.test'),env)).status,403);
  assert.equal((await worker.fetch(request('{'),env)).status,400);

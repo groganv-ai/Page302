@@ -4,6 +4,7 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-10-02",
   "workers_dev": true,
+  "ratelimits": [{"name":"SUBMISSION_LIMITER","namespace_id":"3022026112901","simple":{"limit":10,"period":60}}],
   "observability": {"enabled": true, "traces": {"enabled": true}},
   "triggers": {"crons": ["* * * * *"]},
   "vars": {
