@@ -4,7 +4,7 @@ try{
  const page=await browser.newPage({viewport:{width:1100,height:1000}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>progressReady);
- assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.30_002');
+ assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.40_002');
  await page.click('#playExpress');await page.evaluate(()=>page302Express.settled());
  await page.screenshot({path:'outputs/express/preview-desktop.png',fullPage:true});
  for(const [width,height] of [[320,740],[390,844],[844,390]]){

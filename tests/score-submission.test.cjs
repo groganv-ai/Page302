@@ -47,9 +47,9 @@ test('approved result rejects tampering, retries lost receipt, replays same pack
   });
   const originalRequest=await page.evaluate(()=>scoreAttempt.requestId);
   const originalScore=await page.evaluate(()=>scoreAttempt.score);
-  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.30_002');
+  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.40_002');
   await page.evaluate(()=>{releaseState={enabled:true};updateBuildLabels();});
-  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.30_003');
+  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.40_003');
   await page.evaluate(()=>{releaseState=null;updateBuildLabels();});
   await page.locator('#scoreInitials').fill('vgg');
   await page.locator('#gameCompleteOverlay .completeDismiss').click();

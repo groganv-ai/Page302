@@ -11,8 +11,10 @@
  }
  setResultsMode(false);
  let revision=0,checking=false;
+ const quickResult=()=>window.page302QuickResult?.available()===true;
  const completed=()=>currentGame.gameOver&&gameComplete&&!!scoreAttempt&&scoreAttempt.packId===currentVggfax;
  async function available(){
+  if(quickResult())return true;
   if(!completed())return false;
   // Explicit offline previews have no daily schedule. Live games always recheck it.
   if(!window.PAGE302_RELEASES_ENABLED)return true;
@@ -23,11 +25,12 @@
  }
  async function update(){
   const request=++revision;
-  if(!completed()){setResultsMode(false);return;}
+  if(!completed()&&!quickResult()){setResultsMode(false);return;}
   const allowed=await available();
   if(request===revision)setResultsMode(allowed);
  }
  button.addEventListener('click',async()=>{
+  if(quickResult()){window.page302QuickResult.open();return;}
   if(!showingResults){showAbout();return;}
   if(checking)return;
   checking=true;button.disabled=true;
@@ -45,6 +48,7 @@
  closeCompleteGame=function(...args){const result=close.apply(this,args);update();return result;};
  const start=newGame;
  newGame=async function(...args){++revision;setResultsMode(false);return start.apply(this,args);};
+ document.addEventListener('page302modechange',update);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)update();});
  setInterval(()=>{if(completed()&&!document.hidden)update();},30000);
 })();

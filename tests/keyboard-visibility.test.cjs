@@ -20,7 +20,7 @@ for(const engine of ['chromium','webkit'])test(engine+' touch keyboard dismissal
   await page.goto('http://page302.test/');
   await page.waitForFunction(()=>progressReady);await page.locator('#playFull').click();
   await page.emulateMedia({reducedMotion:'no-preference'});
-  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.30_002');
+  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.40_002');
   await page.locator('.clubPick[data-club="CHE"]').click();
   const formation=await page.locator('.teamPanel').boundingBox();
   assert.ok(formation.y>=-1&&formation.y<40,'club selection jumps to formation');

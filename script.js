@@ -75,7 +75,7 @@ let gameComplete = false;
 let currentVggfax = "002";
 
 // Update this one value whenever a new code version is created.
-const APP_BUILD = "v4.1.30_002";
+const APP_BUILD = "v4.1.40_002";
 let releaseState = null;
 let playedReleaseRevision = null;
 function releaseApiUrl() {
@@ -510,7 +510,7 @@ function getRarityEmoji(rarity){
 
 }
 
-function buildCompleteGrid() {
+function buildCompleteGrid(targetId = "completeGrid", rows = squad, answers = squadDisplay) {
 
     let html = "";
 
@@ -518,7 +518,7 @@ function buildCompleteGrid() {
 
         let i = 0;
 
-        i < squad.length;
+        i < rows.length;
 
         i++
 
@@ -526,7 +526,7 @@ function buildCompleteGrid() {
 
         if (
 
-            squad[i] == ""
+            rows[i] == ""
 
         ) {
 
@@ -537,7 +537,7 @@ function buildCompleteGrid() {
         let position =
 
             displayPosition(
-                squad[i].split(" ")[0]
+                rows[i].split(" ")[0]
             );
 
         let clubSquare =
@@ -550,17 +550,17 @@ function buildCompleteGrid() {
 
         if (
 
-            squadDisplay[i]
+            answers[i]
 
         ) {
 
-            if (!squadDisplay[i].isManager) {
+            if (!answers[i].isManager) {
 
                 clubSquare =
 
                     getClubSquare(
 
-                        squadDisplay[i].clubTier
+                        answers[i].clubTier
 
                     );
 
@@ -570,7 +570,7 @@ function buildCompleteGrid() {
 
                 getRaritySquare(
 
-                    squadDisplay[i].rarity
+                    answers[i].rarity
 
                 );
 
@@ -588,7 +588,7 @@ function buildCompleteGrid() {
 
             clubSquare +
 
-            raritySquare + (squadDisplay[i] && squadDisplay[i].clubs.length > 1 ? "<span class='completeMultiple'>×" + squadDisplay[i].clubs.length + "</span>" : "<span class='completeMultiple'></span>") +
+            raritySquare + (answers[i] && answers[i].clubs.length > 1 ? "<span class='completeMultiple'>×" + answers[i].clubs.length + "</span>" : "<span class='completeMultiple'></span>") +
 
             "</div>";
 
@@ -596,7 +596,7 @@ function buildCompleteGrid() {
 
     document.getElementById(
 
-        "completeGrid"
+        targetId
 
     ).innerHTML = html;
 

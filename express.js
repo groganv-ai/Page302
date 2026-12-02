@@ -139,20 +139,19 @@
   drawModeStatus();
  };
  const drawFormationBefore=drawFormation;
- drawFormation=function(){drawFormationBefore();if(express())document.querySelector('#formationDisplay .statusValue').textContent='1–2–2–1';};
+ drawFormation=function(){drawFormationBefore();document.getElementById('formationDisplay').hidden=express();};
  function countSix(){return slotIds().filter((id,i)=>model.getExpressSlots().includes(id)&&squadDisplay[i]).length;}
  function drawModeStatus(){
   if(!attempt)return;
-  const filled=express()?countSix():Object.keys(squadDisplay).length;
-  document.getElementById('modeProgress').textContent=(express()?'EXPRESS ':active()==='full'?'FULL ':'CHOOSE MODE ')+filled+'/'+(express()?6:12);
+  document.querySelector('.modeTabs').hidden=!active();
+  document.getElementById('squadBoard').hidden=!choice.hidden||!active();
+  document.querySelector('.modeStatus').hidden=!choice.hidden||!active();
   document.getElementById('fullInProgress').hidden=!express()||Object.keys(squadDisplay).length===countSix();
   document.querySelectorAll('[data-play-mode]').forEach(button=>{
    const selected=button.dataset.playMode===active();button.setAttribute('aria-selected',String(selected));
    button.tabIndex=selected||!active()&&button.dataset.playMode==='express'?0:-1;
   });
-  document.getElementById('expressCheckpointButton').hidden=!express()||countSix()!==6;
-  document.getElementById('modeChoiceButton').hidden=!active();
-  document.getElementById('modeUndo').disabled=locked()||!active()||!progressPicks.some(p=>visible(p.slot))||conflict||recovery;
+  document.dispatchEvent(new Event('page302modechange'));
  }
  const submit=submitAnswer;
  submitAnswer=function(){if(!attempt||!active()||!checkFresh()||locked())return;return submit();};
@@ -258,7 +257,12 @@
    else {replay([],0);attempt=fresh();scoreAttempt=null;showRecovery('SAVED PROGRESS NEEDS RECOVERY · ORIGINAL SAVE KEPT. RELOAD OR SELECT NEW GAME TO START AGAIN.');}
   }
   progressReady=true;
-  restoreDraft(active()?draftByMode[active()]:null);refreshScreen();showChoice(!!active());
+  restoreDraft(active()?draftByMode[active()]:null);
+  choice.hidden=!!active()&&!recovery;
+  input.disabled=locked()||!dailyValid()||recovery;
+  refreshScreen();
+  if(!active()||recovery)showChoice(false);
+  else if(active()==='full'&&squadComplete()){completeGame({reopen:true});closeCompleteGame();}
  };
  resetProgressTracking=function(){
   const previous=storageRead();
@@ -278,10 +282,10 @@
  function showChoice(resume){
   document.getElementById('modeChoiceBack').hidden=!active();
   document.getElementById('modeResume').hidden=!resume||recovery;
-  document.getElementById('continueMode').textContent='CONTINUE '+(active()||'').toUpperCase();
+  document.getElementById('continueMode').textContent='CONTINUE '+(express()?'QUICK VI':'FULL XI');
   document.getElementById('modeCards').hidden=resume||recovery;
-  if(!choice.open)choice.showModal();
-  document.getElementById('modeChoiceTitle').focus();
+  choice.hidden=false;
+  drawModeStatus();
  }
  function choose(mode){
   if(recovery||conflict||!dailyValid())return;
@@ -289,7 +293,7 @@
   const previousMode=active();
   if(active())draftByMode[active()]=draft();
   const previous=draft();
-  clearPendingAnswer();closeCompleteGame();checkpoint.close();choice.close();
+  clearPendingAnswer();closeCompleteGame();checkpoint.close();choice.hidden=true;
   attempt.activeMode=mode;checkpointShown=false;
   // Keep an in-flight surname and club across tabs; preserve hidden slot selection in its mode draft.
   const saved=draftByMode[mode];
@@ -301,19 +305,20 @@
   history.replaceState({...history.state,page302Mode:mode},'');
   if(mode==='full'&&squadComplete())completeGame({reopen:true});
  }
- const choice=document.createElement('dialog');choice.id='modeChoice';choice.setAttribute('aria-labelledby','modeChoiceTitle');
- choice.innerHTML='<h2 id="modeChoiceTitle" tabindex="-1">CHOOSE YOUR GAME</h2><p>SAME DAILY PUZZLE. SAME CLUBS. SAME SCORING.</p><div id="modeRecovery" hidden><p id="modeRecoveryText"></p><button type="button" id="recoveryNewGame">NEW GAME</button></div><div id="modeResume" hidden><button id="continueMode" type="button"></button><button id="changeMode" type="button">CHOOSE MODE</button></div><div id="modeCards"><section class="modeCard"><h3>EXPRESS</h3><p>6 PLAYERS</p><p>NO MANAGER</p><p aria-hidden="true">&nbsp;</p><button type="button" id="playExpress">PLAY EXPRESS</button></section><section class="modeCard"><h3>FULL</h3><p>11 PLAYERS</p><p>MANAGER BONUS</p><p>DAILY RANKED LEADERBOARD</p><button type="button" id="playFull">PLAY FULL</button></section></div><button type="button" id="modeChoiceBack" hidden>BACK</button>';
- document.body.append(choice);
- document.getElementById('recoveryNewGame').onclick=async()=>{choice.close();await newGame();if(recovery)showChoice(false);};
- choice.addEventListener('cancel',event=>{event.preventDefault();if(active())choice.close();});
+ const choice=document.createElement('section');choice.id='modeChoice';choice.hidden=true;choice.setAttribute('aria-labelledby','modeChoiceTitle');
+ choice.innerHTML='<h2 id="modeChoiceTitle" tabindex="-1">CHOOSE YOUR GAME</h2><p>SAME DAILY PUZZLE. SAME CLUBS. SAME SCORING.</p><div id="modeRecovery" hidden><p id="modeRecoveryText"></p><button type="button" id="recoveryNewGame">NEW GAME</button></div><div id="modeResume" hidden><button id="continueMode" type="button"></button><button id="changeMode" type="button">CHOOSE MODE</button></div><div id="modeCards"><section class="modeCard"><h3>QUICK VI</h3><p>6 PLAYERS</p><p>NO MANAGER</p><p aria-hidden="true">&nbsp;</p><button type="button" id="playExpress">PLAY QUICK VI</button></section><section class="modeCard"><h3>FULL XI</h3><p>11 PLAYERS</p><p>MANAGER BONUS</p><p>DAILY RANKED LEADERBOARD</p><button type="button" id="playFull">PLAY FULL XI</button></section></div><button type="button" id="modeChoiceBack" hidden>BACK</button>';
+ document.getElementById('squadBoard').before(choice);
+ document.getElementById('squadBoard').hidden=true;
+ document.getElementById('recoveryNewGame').onclick=async()=>{choice.hidden=true;await newGame();if(recovery)showChoice(false);};
  document.getElementById('playExpress').onclick=()=>choose('express');
  document.getElementById('playFull').onclick=()=>choose('full');
  document.getElementById('continueMode').onclick=()=>choose(active());
  document.getElementById('changeMode').onclick=()=>{document.getElementById('modeCards').hidden=false;document.getElementById('modeResume').hidden=true;document.getElementById('modeChoiceBack').hidden=false;};
- document.getElementById('modeChoiceBack').onclick=()=>choice.close();
+ document.getElementById('modeChoiceBack').onclick=()=>{choice.hidden=true;drawModeStatus();};
  const header=document.querySelector('.teamPanel .panelHeader');
+ header.hidden=true;
  header.classList.add('modeTabs');header.setAttribute('role','tablist');header.setAttribute('aria-label','Squad mode');
- header.innerHTML='<button type="button" id="expressTab" role="tab" data-play-mode="express" aria-controls="squadBoard">EXPRESS 6</button><button type="button" id="fullTab" role="tab" data-play-mode="full" aria-controls="squadBoard">FULL 11</button>';
+ header.innerHTML='<button type="button" id="expressTab" role="tab" data-play-mode="express" aria-controls="squadBoard">QUICK VI</button><button type="button" id="fullTab" role="tab" data-play-mode="full" aria-controls="squadBoard">FULL XI</button>';
  document.getElementById('squadBoard').setAttribute('role','tabpanel');
  document.getElementById('squadBoard').setAttribute('aria-labelledby','expressTab fullTab');
  header.querySelectorAll('button').forEach(button=>{
@@ -323,33 +328,26 @@
    choose(mode);document.querySelector('[data-play-mode="'+mode+'"]').focus();
   }};
  });
- const status=document.createElement('div');status.className='modeStatus';
- status.innerHTML='<span id="modeProgress" role="status"></span><span id="fullInProgress" hidden>FULL TEAM IN PROGRESS</span><button type="button" id="expressCheckpointButton" hidden>VIEW MY SIX</button><button type="button" id="modeUndo">UNDO LAST VISIBLE ANSWER</button><button type="button" id="modeChoiceButton" hidden>CHANGE MODE</button><p>SCORES RECALCULATE AS YOU BUILD YOUR TEAM</p><p id="expressNotice" role="status"></p>';
+ const status=document.createElement('div');status.className='modeStatus';status.hidden=true;
+ status.innerHTML='<span id="fullInProgress" hidden>FULL XI IN PROGRESS</span><p id="expressNotice" role="status"></p>';
  document.querySelector('.teamPanel').append(status);
- document.getElementById('modeChoiceButton').onclick=()=>showChoice(false);
- document.getElementById('modeUndo').onclick=()=>{
-  if(locked()||!checkFresh())return;
-  const pick=progressPicks.findLast(p=>visible(p.slot));if(!pick)return;
-  const retained=progressPicks.filter(p=>p!==pick),previous=draft();
-  replay(retained,currentGame.totalGuesses);checkpointShown=false;checkpoint.close();clearPendingAnswer();
-  restoreDraft({...previous,slot:pick.slot});attempt=capture();refreshScreen();saveGameProgress();
- };
  const checkpoint=document.createElement('dialog');checkpoint.id='expressCheckpoint';checkpoint.setAttribute('aria-labelledby','expressTitle');
- checkpoint.innerHTML='<h2 id="expressTitle" tabindex="-1">6 FROM 6. CAN YOU GO 11 FROM 11?</h2><p id="expressScore"></p><p id="expressRarity"></p><p>EXPRESS SCORES ARE NOT ENTERED ON THE LEADERBOARD.</p><button type="button" id="shareExpress">SHARE WITH FRIENDS</button><button type="button" id="continueFull">CONTINUE TO FULL 11</button><button type="button" id="viewSix">VIEW MY SIX</button><p id="expressShareStatus" role="status"></p>';
+ checkpoint.innerHTML="<div class=\"completeHeading\"><h2 id=\"expressTitle\" class=\"completeTitle\" tabindex=\"-1\">6 FROM 6. CAN YOU GO 11 FROM 11?</h2><button type=\"button\" class=\"completeDismiss\" id=\"closeQuickResult\" aria-label=\"Close Quick VI result\">×</button></div><div id=\"quickGameNumber\" class=\"completeGameNumber\"></div><div class=\"completeScoreLabel\">QUICK VI SCORE</div><div id=\"expressScore\"></div><div id=\"expressRarity\"></div><div class=\"divider\"></div><p class=\"quickResultNote\">QUICK VI SCORES ARE NOT ENTERED ON THE LEADERBOARD.</p><div class=\"completeButtons\"><button type=\"button\" id=\"shareExpress\" class=\"completeButton completeButtonShare\"><svg class=\"quickShareIcon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M8 10l8-5M8 14l8 5\"/><circle cx=\"5\" cy=\"12\" r=\"3\"/><circle cx=\"19\" cy=\"4\" r=\"3\"/><circle cx=\"19\" cy=\"20\" r=\"3\"/></svg><span>SHARE WITH FRIENDS</span></button><button type=\"button\" id=\"continueFull\" class=\"completeButton completePlayAgain\">CONTINUE TO FULL XI</button></div><button type=\"button\" id=\"viewSix\" class=\"completeButton\">VIEW MY VI</button><p id=\"expressShareStatus\" role=\"status\"></p>";
  document.body.append(checkpoint);
  function showCheckpoint(){
   if(!express()||countSix()!==6||!dailyValid())return;
-  const view=projection();document.getElementById('expressScore').textContent='EXPRESS SCORE: '+view.score;
-  document.getElementById('expressRarity').textContent=slotIds().map((id,i)=>view.display[i]?getRarityEmoji(view.display[i].rarity):'').join(' ');
+  const view=projection();document.getElementById('expressScore').textContent=view.score;
+  document.getElementById('quickGameNumber').textContent='GAME #'+currentVggfax+' · QUICK VI';
+  buildCompleteGrid('expressRarity',squad.map((line,index)=>view.display[index]?line:''),view.display);
   if(!checkpoint.open)checkpoint.showModal();
   document.getElementById('expressTitle').focus();
  }
  async function shareExpress(){
   if(!express()||countSix()!==6||!dailyValid())return;
   const view=projection();
-  const text='PAGE302 EXPRESS / GAME #'+currentVggfax+'\n6/6 · SCORE: '+view.score+'\n'+
+  const text='Can you beat my score?\nPAGE302 QUICK VI / GAME #'+currentVggfax+'\nSCORE: '+view.score+'\n'+
    slotIds().map((id,i)=>view.display[i]?getRarityEmoji(view.display[i].rarity):'').filter(Boolean).join('')+
-   '\nEXPRESS · NOT A RANKED RESULT\nhttps://page302.co.uk/';
+   '\nhttps://page302.co.uk/';
   try{if(navigator.share)await navigator.share({text});else await navigator.clipboard.writeText(text);
    document.getElementById('expressShareStatus').textContent=navigator.share?'SHARED':'COPIED';
   }catch(error){if(error.name!=='AbortError')document.getElementById('expressShareStatus').textContent='SHARING UNAVAILABLE · TRY AGAIN';}
@@ -357,11 +355,12 @@
  document.getElementById('shareExpress').onclick=shareExpress;
  document.getElementById('continueFull').onclick=()=>choose('full');
  document.getElementById('viewSix').onclick=()=>checkpoint.close();
- document.getElementById('expressCheckpointButton').onclick=showCheckpoint;
+ document.getElementById('closeQuickResult').onclick=()=>checkpoint.close();
+ window.page302QuickResult={available:()=>express()&&countSix()===6&&dailyValid(),open:showCheckpoint};
  input.addEventListener('input',()=>saveGameProgress());
  window.addEventListener('popstate',event=>{if(event.state?.page302Mode&&active())choose(event.state.page302Mode);});
  setInterval(()=>{
-  if(!dailyValid()){checkpoint.close();choice.close();input.disabled=true;
+  if(!dailyValid()){checkpoint.close();choice.hidden=true;input.disabled=true;
    document.getElementById('expressNotice').textContent='DAILY PUZZLE CHANGED · SELECT NEW GAME';}
  },1000);
  // Test/debug surface exposes snapshots, never mutable canonical state.

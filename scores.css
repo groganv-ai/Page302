@@ -13,7 +13,7 @@
 .completeMultiple { color:#fff; width:36px; margin-left:10px; flex-shrink:0; }
 #gameCompleteOverlay { overflow-y:auto; align-items:flex-start; padding:20px 10px; }
 #gameCompleteWindow { margin:auto; max-height:none; }
-#completeGrid { width:260px; max-width:100%; }
+#completeGrid, #expressRarity { width:260px; max-width:100%; }
 @media(pointer:coarse) { .completeDismiss,#submitScoreButton,.completeButton { min-height:44px; min-width:44px; } }
 #newGameDialog { box-sizing:border-box; width:min(540px,calc(100% - 24px)); max-height:calc(100dvh - 32px); padding:24px; color:#fff; background:#000; border:3px solid #00ff00; font-family:"Teletext",monospace; }
 #newGameDialog::backdrop { background:rgba(0,0,0,.8); }

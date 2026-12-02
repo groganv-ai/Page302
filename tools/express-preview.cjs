@@ -25,8 +25,8 @@ http.createServer((req,res)=>{
   let body=fs.readFileSync(file);
   if(file.endsWith('index.html'))body=body.toString().replace('<script src="site-config.js"></script>',
    '<script>window.PAGE302_RELEASES_ENABLED=false;window.PAGE302_SCORES_API=location.origin;</script><script src="site-config.js"></script>')
-   .replace('<body>','<body><p style="color:#ffff00;text-align:center">LOCAL EXPRESS PREVIEW · SCORES STAY ON THIS COMPUTER</p>');
+   .replace('<body>','<body><p style="color:#ffff00;text-align:center">LOCAL QUICK VI PREVIEW · SCORES STAY ON THIS COMPUTER</p>');
   res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.ttf':'font/ttf','.webmanifest':'application/manifest+json'})[path.extname(file)]||'application/octet-stream');
   res.setHeader('Cache-Control','no-store');res.end(body);
  }catch{res.writeHead(404);res.end('Not found');}
-}).listen(port,'127.0.0.1',()=>console.log('Express review: http://127.0.0.1:'+port));
+}).listen(port,'127.0.0.1',()=>console.log('Quick VI review: http://127.0.0.1:'+port));

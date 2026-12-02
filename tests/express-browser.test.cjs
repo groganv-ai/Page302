@@ -51,18 +51,30 @@ test('playable Express, Full continuation, sharing, locked submission and mobile
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
   const {page,errors,posts}=await setup(browser);
-  assert.equal(await page.locator('#modeChoice').evaluate(e=>e.open),true);
+  assert.equal(await page.locator('#modeChoice').isVisible(),true);
   assert.equal(await page.evaluate(()=>page302Express.state().activeMode),null);
+  assert.equal(await page.locator('.teamPanel #modeChoice').count(),1);
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  assert.equal(await page.locator('.clubPick:visible').count(),pack.clubs.length);
+  assert.equal(await page.evaluate(()=>window.scrollY),0);
   assert.equal(await page.locator('[role=tab][aria-selected=true]').count(),0);
+  assert.equal(await page.locator('#squadBoard').isVisible(),false);
+  assert.equal(await page.locator('.modeTabs').isVisible(),false);
   const cards=await page.locator('.modeCard').evaluateAll(es=>es.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));
   assert.deepEqual(cards[0],cards[1]);
   fs.mkdirSync(path.join(root,'outputs/express'),{recursive:true});
   await page.screenshot({path:path.join(root,'outputs/express/choice-desktop.png'),fullPage:true});
   await page.click('#playExpress');await settled(page);
   assert.equal(await page.locator('.positionPick:visible').count(),6);
+  assert.equal(await page.locator('#modeChoice').isVisible(),false);
+  assert.equal(await page.locator('.modeTabs').isVisible(),true);
+  assert.equal(await page.locator('#expressTab').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
+  assert.equal(await page.locator('#expressTab').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(0, 0, 255)');
   assert.equal(await page.locator('.managerPick:visible').count(),0);
   assert.equal(await page.locator('.clubPick').count(),pack.clubs.length);
-  assert.equal(await page.locator('#formationDisplay .statusValue').textContent(),'1–2–2–1');
+  assert.equal(await page.locator('#formationDisplay').isVisible(),false);
+  assert.equal(await page.locator('#expressTab').textContent(),'QUICK VI');
+  assert.equal(await page.locator('#fullTab').textContent(),'FULL XI');
   // Exercise a real pointer/keyboard answer.
   await page.click('.clubPick[data-club="CHE"]');if(await page.locator('.positionPick[data-slot="0"]').getAttribute('aria-pressed')!=='true')await page.click('.positionPick[data-slot="0"]');
   await page.fill('#answer','CECH');await page.press('#answer','Enter');await settled(page);
@@ -75,11 +87,20 @@ test('playable Express, Full continuation, sharing, locked submission and mobile
   await fill(page,six);
   assert.equal(await page.locator('#expressCheckpoint').evaluate(e=>e.open),true);
   assert.equal(posts(),0);assert.equal(await page.evaluate(()=>scoreAttempt),null);
+  assert.equal(await page.locator('#expressRarity .completeRow').count(),6);
+  assert.equal(await page.locator('#expressTitle').evaluate(e=>getComputedStyle(e).textAlign),'center');
+  assert.equal(await page.locator('#shareExpress svg').count(),1);
+  await page.screenshot({path:path.join(root,'outputs/express/quick-result-desktop.png'),fullPage:true});
+  await page.setViewportSize({width:390,height:844});
+  await page.screenshot({path:path.join(root,'outputs/express/quick-result-mobile.png'),fullPage:true});
+  assert.equal(await page.locator('#expressCheckpoint').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
+  await page.setViewportSize({width:1100,height:1000});
   await page.click('#shareExpress');
   const share=await page.evaluate(()=>window.sharedText);
-  assert.match(share,/PAGE302 EXPRESS.*GAME #003/s);assert.match(share,/NOT A RANKED/);assert.doesNotMatch(share,/Cech/i);
+  assert.match(share,/PAGE302 QUICK VI.*GAME #003/s);assert.ok(share.startsWith('Can you beat my score?\nPAGE302 QUICK VI / GAME #003\nSCORE: '));assert.equal(share.split('\n').length,5);assert.ok(share.endsWith('\nhttps://page302.co.uk/'));assert.doesNotMatch(share,/VI\/VI|NOT A RANKED/);assert.doesNotMatch(share,/Cech/i);
   const before=await stats(page);
   await page.click('#continueFull');await settled(page);
+  assert.equal(await page.locator('#formationDisplay').isVisible(),true);
   assert.deepEqual(await stats(page),before);
   assert.equal(await page.locator('.positionPick:visible').count(),12);
   const remainder=await page.locator('.positionPick:visible:not(:disabled)').evaluateAll(es=>es.map(e=>Number(e.dataset.slot)));
@@ -93,21 +114,21 @@ test('playable Express, Full continuation, sharing, locked submission and mobile
   for(let i=0;i<10;i++){await page.click(i%2?'#fullTab':'#expressTab');if(i%2)await page.click('#gameCompleteOverlay .completeDismiss');}
   assert.equal(await page.evaluate(()=>JSON.stringify(scoreAttempt)),submitted);
   await page.click('#expressTab');
-  assert.equal(await page.locator('#modeUndo').isDisabled(),true);
-  await page.click('#expressCheckpointButton');await page.click('#shareExpress');await page.click('#viewSix');
+  assert.equal(await page.locator('#modeUndo,#modeChoiceButton,#expressCheckpointButton,#modeProgress').count(),0);
+  await page.click('#reopenResults');await page.click('#shareExpress');await page.click('#viewSix');
   assert.equal(posts(),1);
   await settled(page);await page.reload();await page.waitForFunction(()=>progressReady);
-  assert.equal(await page.locator('#continueMode').textContent(),'CONTINUE EXPRESS');
-  await page.click('#continueMode');
+  assert.equal(await page.locator('#modeChoice').isVisible(),false);
+  assert.equal(await page.evaluate(()=>page302Express.state().activeMode),'express');
   assert.equal(Object.keys((await stats(page)).squad).length,12);
-  assert.equal(await page.locator('#modeUndo').isDisabled(),true);
+  assert.equal(await page.locator('#modeUndo,#modeChoiceButton,#expressCheckpointButton,#modeProgress').count(),0);
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.screenshot({path:path.join(root,'outputs/express/express-mobile.png'),fullPage:true});
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
-test('hidden answers, undo, two-tab stale writes, legacy migration and rollover',async()=>{
+test('hidden answers, two-tab stale writes, legacy migration and rollover',async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
   const {page,context,errors}=await setup(browser,{mobile:true});
@@ -118,12 +139,12 @@ test('hidden answers, undo, two-tab stale writes, legacy migration and rollover'
   await page.click('#expressTab');await settled(page);
   assert.equal(await page.locator('#fullInProgress').isVisible(),true);
   if(await page.locator('#expressCheckpoint').evaluate(e=>e.open))await page.click('#viewSix');
-  await page.click('#modeUndo');await settled(page);
-  const after=await stats(page);assert.equal(after.picks.length,before.picks.length-1);
+  await settled(page);
+  const after=await stats(page);assert.equal(after.picks.length,before.picks.length);
   for(const hidden of [12,3,4])assert.deepEqual(after.squad[hidden],before.squad[hidden]);
-  await page.click('#fullTab');assert.equal(Object.keys((await stats(page)).squad).length,8);
+  await page.click('#fullTab');assert.equal(Object.keys((await stats(page)).squad).length,9);
   const other=await context.newPage();await other.goto('http://localhost:8766');await other.waitForFunction(()=>progressReady);
-  await other.click('#continueMode');await settled(other);
+  assert.equal(await other.locator('#modeChoice').isVisible(),false);await other.click('#expressTab');await settled(other);
   await page.waitForFunction(()=>document.getElementById('expressNotice').textContent.includes('ANOTHER TAB'));
   const stored=await other.evaluate(()=>localStorage.getItem('page302.progress.v2.003'));
   await page.evaluate(()=>saveGameProgress());await settled(page);
@@ -153,7 +174,7 @@ test('corrupt saves are preserved, explicit reset recovers, and draft/browser hi
   await page.click('#playExpress');await settled(page);
   await fill(page,[0]);
   await page.fill('#answer','PARTIAL');await settled(page);
-  await page.reload();await page.waitForFunction(()=>progressReady);await page.click('#continueMode');
+  await page.reload();await page.waitForFunction(()=>progressReady);assert.equal(await page.locator('#modeChoice').isVisible(),false);
   assert.equal(await page.inputValue('#answer'),'PARTIAL');
   await page.evaluate(()=>{history.pushState({page302Mode:'full'},'');history.pushState({page302Mode:'express'},'');history.back();});
   await page.waitForFunction(()=>page302Express.state().activeMode==='full');
@@ -177,7 +198,7 @@ test('slow feature script loads before any saved-game restoration',async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
   const {page,errors}=await setup(browser,{delayFeature:true});
-  assert.equal(await page.locator('#modeChoice').evaluate(e=>e.open),true);
+  assert.equal(await page.locator('#modeChoice').isVisible(),true);
   assert.equal(await page.evaluate(()=>page302Express.state().activeMode),null);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
