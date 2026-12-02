@@ -32,7 +32,7 @@ test('approved result rejects tampering, retries lost receipt, replays same pack
    return route.fulfill({body:fs.readFileSync(file),contentType:types[path.extname(file)]||'application/octet-stream'});
   });
   await page.addInitScript(() => window.PAGE302_RELEASES_ENABLED = false);
-        await page.goto('http://page302.test');await page.waitForFunction(()=>clubPool?.length===11);
+        await page.goto('http://page302.test');await page.waitForFunction(()=>progressReady);await page.locator('#playFull').click();
   await page.evaluate(async()=>{
    currentVggfax='003';await loadClub();currentGame={formation:'5-4-1',score:0,totalGuesses:18,gameOver:false};buildSquad();squadDisplay={};clubUsage={};usedPeople=new Set();
    for(let slot=0;slot<squad.length;slot++){
@@ -47,9 +47,9 @@ test('approved result rejects tampering, retries lost receipt, replays same pack
   });
   const originalRequest=await page.evaluate(()=>scoreAttempt.requestId);
   const originalScore=await page.evaluate(()=>scoreAttempt.score);
-  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.28_002');
+  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.30_002');
   await page.evaluate(()=>{releaseState={enabled:true};updateBuildLabels();});
-  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.28_003');
+  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.30_003');
   await page.evaluate(()=>{releaseState=null;updateBuildLabels();});
   await page.locator('#scoreInitials').fill('vgg');
   await page.locator('#gameCompleteOverlay .completeDismiss').click();

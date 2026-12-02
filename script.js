@@ -75,7 +75,7 @@ let gameComplete = false;
 let currentVggfax = "002";
 
 // Update this one value whenever a new code version is created.
-const APP_BUILD = "v4.1.29_002";
+const APP_BUILD = "v4.1.30_002";
 let releaseState = null;
 let playedReleaseRevision = null;
 function releaseApiUrl() {
@@ -2279,13 +2279,16 @@ document.getElementById("answerChoices").addEventListener("keydown", function(ev
         cancelAnswerChoice();
     }
 });
-startGame().catch(function(error) {
-
-    console.error(error);
-    setStatus(window.PAGE302_RELEASES_ENABLED ? error.message : "UNABLE TO LOAD A VALID GAME PACK");
-    document.getElementById("answer").disabled = true;
-
-});
+// Wait for all presentation and persistence adapters before restoring any save.
+function startPage302() {
+    startGame().catch(function(error) {
+        console.error(error);
+        setStatus(window.PAGE302_RELEASES_ENABLED ? error.message : "UNABLE TO LOAD A VALID GAME PACK");
+        document.getElementById("answer").disabled = true;
+    });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startPage302, {once:true});
+else startPage302();
 
 // Keep an open page aware of the midnight gap and next pack. Completed results
 // remain available for sharing; starting a new game explicitly selects the new pack.

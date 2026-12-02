@@ -18,9 +18,9 @@ for(const engine of ['chromium','webkit'])test(engine+' touch keyboard dismissal
    return route.fulfill({body:fs.readFileSync(file),contentType:({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream'});
   });
   await page.goto('http://page302.test/');
-  await page.waitForFunction(()=>clubPool.length===11&&document.querySelector('.clubPick'));
+  await page.waitForFunction(()=>progressReady);await page.locator('#playFull').click();
   await page.emulateMedia({reducedMotion:'no-preference'});
-  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.21_002');
+  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.30_002');
   await page.locator('.clubPick[data-club="CHE"]').click();
   const formation=await page.locator('.teamPanel').boundingBox();
   assert.ok(formation.y>=-1&&formation.y<40,'club selection jumps to formation');
