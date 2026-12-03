@@ -1,5 +1,13 @@
 let publishedPack=null, resultRows=[], resultPage=0, resultLoad=0, resultRanking="score", resultFiltered=false;
 let resultDirections={score:"highest",rarity:"lowest"};
+let leaderboardMode='full';
+const modePicker=document.createElement('div');modePicker.className='leaderboardModes';modePicker.setAttribute('aria-label','Leaderboard game mode');
+for(const [mode,label] of [['full','FULL XI'],['express','QUICK VI']]){
+ const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.mode=mode;
+ button.onclick=()=>{leaderboardMode=mode;showScores();};modePicker.append(button);
+}
+document.getElementById('leaderboardTitle').after(modePicker);
+const rarityPoolNote=document.createElement('p');rarityPoolNote.textContent='PLAYER RARITY: FULL XI + QUICK VI SUBMISSIONS';rarityPoolNote.className='rarityPoolNote';rarityPoolNote.title='Managers use Full XI submissions only';modePicker.after(rarityPoolNote);
 const RESULT_PAGE_SIZE=15;
 function resultNode(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;}
 function resultCubes(answer, compact=false){
@@ -13,6 +21,8 @@ function resultCubes(answer, compact=false){
 }
 async function resultsRequest(path){if(!scoresServiceUrl)throw Error('SCORE SERVICE NOT CONNECTED');const response=await fetch(scoresServiceUrl.replace(/\/$/,'')+path,{signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('RESULTS UNAVAILABLE');return response.json();}
 async function showScores(){
+ modePicker.hidden=false;
+ modePicker.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===leaderboardMode)));
  document.getElementById('rarestAward').hidden=true;
  document.getElementById('leaderboard').hidden=false;
  document.querySelector('.resultPackLine').hidden=false;
@@ -21,18 +31,18 @@ async function showScores(){
  const token=++resultLoad;const status=document.getElementById('resultsStatus');status.textContent='LOADING RESULTS…';
  document.getElementById('closedResult').hidden=true;document.getElementById('leaderboardRows').replaceChildren();
  try{
-  const pack=await resultsRequest('/api/results/latest');if(token!==resultLoad)return;
+  const pack=await resultsRequest('/api/results/latest?mode='+leaderboardMode);if(token!==resultLoad)return;
   publishedPack=null;
   document.getElementById('resultSearch').hidden=!pack;
   if(!pack){status.textContent='NO CLOSED PACK RESULTS YET';return;}
-  document.getElementById('leaderboardTitle').textContent='PACK '+pack.packId+' LEADERBOARD TOP 30';
-  document.getElementById('resultFormation').textContent='FORMATION : '+pack.formation;
+  document.getElementById('leaderboardTitle').textContent='PACK '+pack.packId+' · '+(leaderboardMode==='express'?'QUICK VI':'FULL XI')+' TOP 30';
+  document.getElementById('resultFormation').textContent='FORMATION : '+(leaderboardMode==='express'?'2-2-1':pack.formation);
   let response=await fetch('data/vggfax'+pack.packId+'.json');
   if(!response.ok&&scoresServiceUrl)response=await fetch(scoresServiceUrl.replace(/\/$/,'')+'/api/packs/'+pack.packId);
   if(!response.ok)throw Error('PACK DETAILS UNAVAILABLE');const data=await response.json();if(token!==resultLoad)return;
   const clubs=document.getElementById('resultClubs');clubs.replaceChildren();data.clubs.forEach(c=>{const row=resultNode('li');row.append(resultNode('span',fullResultClubName(c.club)),resultNode('span',c.season.replace(/^\d{2}(\d{2}[-/])/, '$1')));clubs.append(row);});
   document.getElementById('resultClubDetails').open=false;
-  const allResults=await resultsRequest('/api/results/'+pack.packId);if(token!==resultLoad)return;
+  const allResults=await resultsRequest('/api/results/'+pack.packId+'?mode='+leaderboardMode);if(token!==resultLoad)return;
   publishedPack={...pack,results:allResults};resultRanking='score';resultFiltered=false;
 resultDirections={score:"highest",rarity:"lowest"};
   document.getElementById('resultSearch').reset();renderRarestAward(allResults);
@@ -73,6 +83,7 @@ function openClosedResult(r){
 }
 async function shareClosedResult(r){
  const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('resultPack',r.packId);url.searchParams.set('resultRef',r.reference);
+ url.searchParams.set('resultMode',r.gameMode||'full');
  const text='PAGE302 · GAME #'+r.packId+'\nRANK #'+r.rank+' · SCORE '+r.score+'\nRARITY '+r.rarityScore.toFixed(1)+'%\n'+url.href+'\n\nPLAY PAGE302: '+new URL('./',location.href).href;
  try{if(navigator.share)await navigator.share({title:'Page302 result',text});else await navigator.clipboard.writeText(text);document.querySelector('.closedShareStatus').textContent='SHARED / COPIED';}catch(error){if(error.name!=='AbortError')document.querySelector('.closedShareStatus').textContent='SHARING UNAVAILABLE';}
 }
@@ -83,9 +94,10 @@ document.getElementById('resultSearch').onsubmit=async event=>{
 };
 document.getElementById('resultPrevious').onclick=()=>{resultPage--;renderLeaderboard()};document.getElementById('resultNext').onclick=()=>{resultPage++;renderLeaderboard()};
 async function loadSharedResult(){const params=new URLSearchParams(location.search);const pack=params.get('resultPack'),reference=params.get('resultRef');if(!/^\d{3,}$/.test(pack||'')||!/^\d{6}$/.test(reference||''))return;
+ leaderboardMode=params.get('resultMode')==='express'?'express':'full';modePicker.hidden=true;
  document.getElementById('scoresOverlay').hidden=false;document.getElementById('resultSearch').hidden=true;document.getElementById('rarestAward').hidden=true;
  document.getElementById('leaderboard').hidden=true;document.querySelector('.resultPackLine').hidden=true;document.getElementById('resultPrevious').hidden=true;document.getElementById('resultNext').hidden=true;document.getElementById('resultPages').textContent='';
- try{const rows=await resultsRequest('/api/results/'+pack+'?reference='+reference);if(!rows.length)throw Error('RESULT NOT FOUND');document.getElementById('leaderboardTitle').textContent='PACK '+pack+' RESULT';openClosedResult(rows[0]);}catch(error){document.getElementById('resultsStatus').textContent=error.message;}}
+ try{const rows=await resultsRequest('/api/results/'+pack+'?reference='+reference+'&mode='+leaderboardMode);if(!rows.length)throw Error('RESULT NOT FOUND');document.getElementById('leaderboardTitle').textContent='PACK '+pack+' RESULT';openClosedResult(rows[0]);}catch(error){document.getElementById('resultsStatus').textContent=error.message;}}
 loadSharedResult();
 
 

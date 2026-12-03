@@ -1,0 +1,109 @@
+.vsDialog{background:#000;color:#fff;border:2px solid #00ffff;width:min(650px,calc(100% - 28px));max-height:90dvh;padding:16px;box-sizing:border-box;font:inherit;overflow-y:auto;}
+.vsDialog::backdrop{background:#000c;}
+.completeButton[data-vs-mode]{display:inline-flex;align-items:center;justify-content:center;gap:10px;}
+.vsChallengeIcon{width:22px;height:22px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;}
+.vsDialog .completeHeading{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:8px;}
+.vsDialog .completeTitle{grid-column:2;text-align:center;overflow-wrap:anywhere;}
+.vsDialog .completeDismiss{grid-column:3;padding:0;}
+.vsReopen{font:inherit;color:#ff00ff;border:0;background:#000;padding:0;cursor:pointer;}
+.vsReopen[hidden]{display:none;}
+.vsSquadRow{align-items:stretch;}
+.vsSquadRow .vsSelection{min-width:0;}
+@media(max-width:540px){.vsSquadRow{gap:8px;font-size:12px;}.vsSquadRow .vsSelection{padding:6px;}.footerBar:has(.vsReopen:not([hidden])){flex-wrap:wrap;gap:12px;}}
+.vsContent{text-align:center;overflow-wrap:anywhere;}
+.vsContent .completeButton{display:block;width:100%;margin:12px 0;font:inherit;background:#000;color:#00ffff;border:2px solid #00ffff;padding:10px;}
+.vsContent .completeButton:hover,.vsContent .completeButton:focus-visible{background:#00ffff;color:#000;}
+.vsInitials{font-size:1.5rem;color:#fff;}
+.vsResultLeader{color:#00ff00;}.vsResultChallenger{color:#00ffff;}
+.vsMatchStats{width:100%;table-layout:fixed;border-collapse:collapse;margin:20px 0;text-align:center;}
+.vsMatchStats th,.vsMatchStats td{padding:8px 4px;}
+.vsMatchStats th:first-child,.vsMatchStats td:first-child,.vsMatchStats th:last-child,.vsMatchStats td:last-child{width:23%;}
+.vsMatchStats th[scope=row]{font-weight:normal;font-size:14px;}
+@media(max-width:540px){.vsMatchStats th[scope=row]{font-size:11px;}.vsMatchStats th,.vsMatchStats td{padding:8px 2px;}}
+.vsCodeForm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;max-width:360px;margin:20px auto;}
+.vsCodeForm input{min-width:0;width:100%;box-sizing:border-box;font:inherit;text-transform:uppercase;background:#000;color:#fff;border:2px solid #fff;padding:10px;}
+.vsCodeForm .completeButton{grid-column:1/-1;}
+.vsRunning{font-size:clamp(1rem,4.5vw,1.5rem);color:#fff;}
+.vsPair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;}
+.vsSelection{border:1px solid var(--rarity,#fff);padding:8px;margin:8px 0;}
+.vsSelection strong,.vsPoints{color:var(--rarity,#fff);}
+.vsOwner{border-bottom:1px solid #fff;padding-bottom:6px;}
+.vsSelection p{margin:8px 0;}
+.vsEmphasis{color:#ffff00;}
+.vsStandings{width:100%;border-collapse:collapse;font-size:1rem;}
+.vsStandings th,.vsStandings td{padding:8px 2px;}
+.vsLeader{color:#ffff00;}.vsCurrent{outline:1px solid #00ffff;}
+.vsStatus{color:#ffff00;text-align:center;}
+.vsBoard{width:100%;text-align:center;}
+.vsBoardRow{display:grid;grid-template-columns:minmax(0,1fr) 50px minmax(0,1fr);gap:8px;align-items:stretch;border-bottom:1px dotted #555;padding:8px 0;}
+.vsBoardSide{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px;}
+.vsPosition{display:flex;flex-direction:column;justify-content:center;gap:8px;color:#fff;}
+.vsActive{border:2px solid #ffff00;background:#111;padding:8px 4px;scroll-margin-block:50px 190px;}
+.vsActive .vsPosition{background:#0000ff;color:#ffff00;}
+.vsBoardNames{position:sticky;top:-16px;background:#000;z-index:2;color:#00ffff;}
+.vsAnswer.answerFeedback{margin:0;border:0;grid-template-columns:24px minmax(0,1fr);gap:8px;padding:10px 6px;text-align:left;}
+.vsAnswer .feedbackBall{width:24px;height:24px;}
+.vsAnswer.answerFeedback .playerName{font-size:16px;color:#fff;line-height:1.4;}
+.vsAnswer .feedbackClub,.vsAnswer .feedbackRarity{font-size:12px;line-height:1.5;}
+.vsAnswer .feedbackPoints{font-size:18px;line-height:1.4;}
+.vsAnswer .feedbackPoints[hidden]{display:none;}
+.vsRevealDock{position:sticky;bottom:-16px;background:#000;border-top:2px solid #00ffff;padding:8px 0;z-index:3;}
+.vsRevealMessage,.vsRevealCount{font-size:12px;margin:8px 0;color:#ffff00;}
+.vsRevealControls{display:flex;gap:8px;}
+.vsRevealControls .completeButton{font-size:12px;margin:8px 0 0;}
+.vsBoard .vsSelection{margin:0;}
+@media(max-width:540px){.vsBoardRow{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:4px;font-size:10px;}.vsAnswer.answerFeedback{grid-template-columns:1fr;padding:6px;gap:6px;}.vsAnswer .feedbackBall{width:20px;height:20px;}.vsAnswer.answerFeedback .playerName{font-size:12px;}.vsAnswer .feedbackClub,.vsAnswer .feedbackRarity{font-size:10px;}.vsAnswer .feedbackPoints{font-size:12px;}.vsBoard .vsSelection{padding:4px;}.vsBoardNames{top:-16px;}.vsRevealMessage{font-size:10px;}}
+.vsContent textarea{box-sizing:border-box;width:100%;min-height:150px;font:inherit;}
+.vsBoard{--team-left:#00ff00;--team-right:#00ffff;}
+.vsBoardNames{align-items:center;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);padding:10px 0;border:0;}
+.vsTeamScore{padding:18px 4px;font-size:20px;line-height:1.4;}
+.vsTeamLeft{background:#000;color:var(--team-left);}.vsTeamRight{background:#000;color:var(--team-right);}
+.vsBoardRow:not(.vsBoardNames){border-bottom:0;gap:4px;padding:6px 0;}
+.vsPending .vsBoardSide{white-space:nowrap;overflow:hidden;color:#fff;}
+.vsBoardSide,.vsPosition{border:2px solid transparent;}
+.vsLeftWon>.vsPosition,.vsLeftWon .vsBoardSide:first-child .vsCompactName{color:var(--team-left);}
+.vsRightWon>.vsPosition,.vsRightWon .vsBoardSide:last-child .vsCompactName{color:var(--team-right);}
+.vsPositionDraw>.vsPosition{color:#fff;}
+.vsActive.vsLeftWon>.vsBoardSide:first-child{border:2px dotted var(--team-left);}
+.vsActive.vsRightWon>.vsBoardSide:last-child{border:2px dotted var(--team-right);}
+.vsActive.vsLeftWon>.vsBoardSide:first-child{--winner-colour:var(--team-left);}
+.vsActive.vsRightWon>.vsBoardSide:last-child{--winner-colour:var(--team-right);}
+@media(prefers-reduced-motion:no-preference){
+ .vsActive.vsLeftWon>.vsBoardSide:first-child,.vsActive.vsRightWon>.vsBoardSide:last-child{position:relative;border-color:transparent;}
+ .vsActive.vsLeftWon>.vsBoardSide:first-child::after,.vsActive.vsRightWon>.vsBoardSide:last-child::after{content:'';position:absolute;inset:-2px;pointer-events:none;background:repeating-linear-gradient(90deg,var(--winner-colour) 0 3px,transparent 3px 8px) top left/100% 2px no-repeat,repeating-linear-gradient(180deg,var(--winner-colour) 0 3px,transparent 3px 8px) top right/2px 100% no-repeat,repeating-linear-gradient(90deg,var(--winner-colour) 0 3px,transparent 3px 8px) bottom left/100% 2px no-repeat,repeating-linear-gradient(180deg,var(--winner-colour) 0 3px,transparent 3px 8px) top left/2px 100% no-repeat;animation:vsWinnerMarch .9s linear 3,vsWinnerGlow 1.35s ease-in-out 2;}
+ @keyframes vsWinnerMarch{to{background-position:8px 0,100% 8px,-8px 100%,0 -8px;}}
+ @keyframes vsWinnerGlow{50%{opacity:.55;}0%,100%{opacity:1;}}
+}
+.vsActive.vsPositionDraw{outline:2px dotted #fff;outline-offset:-2px;}
+.vsActive.vsBoardRow{grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);border:0;background:#000;gap:6px;}
+.vsActive>.vsPosition{grid-column:2;grid-row:1;background:#000;color:#ffff00;padding:4px;align-self:center;min-height:36px;}
+.vsActive>.vsBoardSide:first-child{grid-column:1;grid-row:1;}
+.vsActive>.vsBoardSide:last-child{grid-column:3;grid-row:1;}
+.vsActive.vsLeftWon>.vsPosition{color:var(--team-left);}
+.vsActive.vsRightWon>.vsPosition{color:var(--team-right);}
+.vsActive.vsPositionDraw>.vsPosition{color:#fff;}
+.vsCompactPick{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;padding:6px 2px;}
+.vsCompactName{min-width:0;overflow-wrap:anywhere;}
+.vsCompactClub{overflow-wrap:anywhere;}
+.vsSquadPick{min-width:0;width:100%;}
+.vsBoard .vsSquadPick .vsCompactName{color:#fff;}
+.vsSquadPick summary{cursor:pointer;list-style:none;}
+.vsSquadPick summary::-webkit-details-marker{display:none;}
+.vsSquadPick summary:focus-visible{outline:2px solid #ffff00;}
+.vsCompactPoints{display:block;font-size:12px;margin:4px 0;}
+@media(max-width:540px){.vsSquadPick summary .vsCompactPoints{display:none;}.vsCombinedTeam .vsCombinedRow summary{grid-template-columns:minmax(0,1fr);}}
+.vsSquadPick[open]{padding-bottom:8px;}
+.vsCombinedTeam{margin:20px 0;}
+.vsCombinedRow{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:12px;align-items:start;padding:10px 0;}
+.vsContributors{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#fff;text-align:right;padding:6px 0;}
+.vsCombinedRow summary{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:10px;align-items:center;}
+.vsCombinedRow .vsCompactPick{justify-content:center;padding:6px 0;gap:7px;flex-wrap:nowrap;}
+.vsCombinedRow .vsCompactPick::before,.vsCombinedRow .vsCompactPick::after{content:'';flex:1 1 16px;min-width:8px;border-top:2px dashed #fff;}
+.vsCombinedPosition{color:#fff;flex-shrink:0;}
+.vsCombinedRow .vsCompactPoints{margin:0;text-align:right;white-space:nowrap;}
+@media(max-width:540px){.vsCombinedRow{grid-template-columns:minmax(0,1fr) 32px;gap:6px;}.vsContributors,.vsCompactPoints{font-size:10px;}.vsCombinedRow summary{grid-template-columns:minmax(0,1fr) 51px;gap:4px;}.vsCombinedRow .vsCompactPick{gap:4px;}.vsCombinedRow .vsCompactName{flex-basis:auto;}.vsCombinedRow .vsCompactPick::before,.vsCombinedRow .vsCompactPick::after{min-width:3px;flex-basis:3px;}}
+.vsAnswer.answerFeedback .playerName{font-size:18px;}
+.vsAnswer.answerFeedback{padding:8px 6px;min-height:0;}
+@media(min-width:800px){.vsDialog:has(.vsBoard){width:min(960px,calc(100% - 28px));}.vsCompactPick{font-size:16px;}.vsAnswer.answerFeedback .playerName{font-size:22px;}.vsAnswer .feedbackClub,.vsAnswer .feedbackRarity{font-size:16px;}}
+@media(max-width:540px){.vsTeamScore{font-size:12px;padding:12px 4px;}.vsBoardNames{grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);}.vsCompactPick{gap:3px;font-size:9px;flex-wrap:wrap;}.vsCompactName{flex-basis:100%;}.vsAnswer.answerFeedback .playerName{font-size:12px;}.vsAnswer.answerFeedback{padding:6px 4px;min-height:0;}.vsActive.vsBoardRow{grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);gap:4px;}.vsActive>.vsPosition{padding:2px;}.vsBoardRow:not(.vsBoardNames){padding:4px 0;}}
+@media(prefers-reduced-motion:no-preference){.vsSelection{animation:vsAppear .35s ease-out;}@keyframes vsAppear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}}

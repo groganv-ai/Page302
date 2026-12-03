@@ -75,7 +75,7 @@ let gameComplete = false;
 let currentVggfax = "002";
 
 // Update this one value whenever a new code version is created.
-const APP_BUILD = "v4.1.29_002";
+const APP_BUILD = "v4.1.61_002";
 let releaseState = null;
 let playedReleaseRevision = null;
 function releaseApiUrl() {
@@ -510,7 +510,7 @@ function getRarityEmoji(rarity){
 
 }
 
-function buildCompleteGrid() {
+function buildCompleteGrid(targetId = "completeGrid", rows = squad, answers = squadDisplay) {
 
     let html = "";
 
@@ -518,7 +518,7 @@ function buildCompleteGrid() {
 
         let i = 0;
 
-        i < squad.length;
+        i < rows.length;
 
         i++
 
@@ -526,7 +526,7 @@ function buildCompleteGrid() {
 
         if (
 
-            squad[i] == ""
+            rows[i] == ""
 
         ) {
 
@@ -537,7 +537,7 @@ function buildCompleteGrid() {
         let position =
 
             displayPosition(
-                squad[i].split(" ")[0]
+                rows[i].split(" ")[0]
             );
 
         let clubSquare =
@@ -550,17 +550,17 @@ function buildCompleteGrid() {
 
         if (
 
-            squadDisplay[i]
+            answers[i]
 
         ) {
 
-            if (!squadDisplay[i].isManager) {
+            if (!answers[i].isManager) {
 
                 clubSquare =
 
                     getClubSquare(
 
-                        squadDisplay[i].clubTier
+                        answers[i].clubTier
 
                     );
 
@@ -570,7 +570,7 @@ function buildCompleteGrid() {
 
                 getRaritySquare(
 
-                    squadDisplay[i].rarity
+                    answers[i].rarity
 
                 );
 
@@ -588,7 +588,7 @@ function buildCompleteGrid() {
 
             clubSquare +
 
-            raritySquare + (squadDisplay[i] && squadDisplay[i].clubs.length > 1 ? "<span class='completeMultiple'>×" + squadDisplay[i].clubs.length + "</span>" : "<span class='completeMultiple'></span>") +
+            raritySquare + (answers[i] && answers[i].clubs.length > 1 ? "<span class='completeMultiple'>×" + answers[i].clubs.length + "</span>" : "<span class='completeMultiple'></span>") +
 
             "</div>";
 
@@ -596,7 +596,7 @@ function buildCompleteGrid() {
 
     document.getElementById(
 
-        "completeGrid"
+        targetId
 
     ).innerHTML = html;
 
@@ -2279,13 +2279,16 @@ document.getElementById("answerChoices").addEventListener("keydown", function(ev
         cancelAnswerChoice();
     }
 });
-startGame().catch(function(error) {
-
-    console.error(error);
-    setStatus(window.PAGE302_RELEASES_ENABLED ? error.message : "UNABLE TO LOAD A VALID GAME PACK");
-    document.getElementById("answer").disabled = true;
-
-});
+// Wait for all presentation and persistence adapters before restoring any save.
+function startPage302() {
+    startGame().catch(function(error) {
+        console.error(error);
+        setStatus(window.PAGE302_RELEASES_ENABLED ? error.message : "UNABLE TO LOAD A VALID GAME PACK");
+        document.getElementById("answer").disabled = true;
+    });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startPage302, {once:true});
+else startPage302();
 
 // Keep an open page aware of the midnight gap and next pack. Completed results
 // remain available for sharing; starting a new game explicitly selects the new pack.

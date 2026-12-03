@@ -14,6 +14,17 @@ function createServer(store, options = {}) {
     try {
       const url=new URL(req.url,'http://localhost');
       let result;
+      if(url.pathname==='/api/vs'||url.pathname.startsWith('/api/vs/')){
+        const {VSStore,routeVS}=await import('./cloudflare/vs-store.mjs');
+        const {sqliteBinding}=require('./sqlite-binding.cjs');let input={};
+        if(req.method==='POST'){
+          if(!req.headers['content-type']?.startsWith('application/json'))throw Object.assign(Error('Use application/json'),{status:415});
+          const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>32768)throw Object.assign(Error('Request too large'),{status:413});chunks.push(chunk);}
+          try{input=JSON.parse(Buffer.concat(chunks).toString());}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}
+        }
+        result=await routeVS(new VSStore(sqliteBinding(store.db),{now:()=>store.now()}),req.method,url.pathname,input);
+        res.end(JSON.stringify(result));return;
+      }
       if(req.method==='GET'&&(url.pathname==='/api/releases'||/^\/api\/packs\/\d{3,}$/.test(url.pathname))){
         const {releaseManifest,releasePayload}=await import('./cloudflare/release-scheduler.mjs');
         const {sqliteBinding}=require('./sqlite-binding.cjs');
@@ -29,8 +40,8 @@ function createServer(store, options = {}) {
         result=store.submit(input);
       } else if(req.method==='GET'&&/^\/api\/challenges\/\d{3,}$/.test(url.pathname)) result=store.challenge(url.pathname.split('/').pop());
       else if(req.method==='GET'&&/^\/api\/standing\/\d{3,}\/\d{6}$/.test(url.pathname)) {const parts=url.pathname.split('/');result=store.standing(parts[3],parts[4]);}
-      else if(req.method==='GET'&&url.pathname==='/api/results/latest') result=store.latest(options.reviewLimit || 25);
-      else if(req.method==='GET'&&/^\/api\/results\/\d{3,}$/.test(url.pathname)) result=store.find(url.pathname.split('/').pop(),{initials:url.searchParams.get('initials'),reference:url.searchParams.get('reference')});
+      else if(req.method==='GET'&&url.pathname==='/api/results/latest') result=store.latest(options.reviewLimit || 25,url.searchParams.get('mode')||'full');
+      else if(req.method==='GET'&&/^\/api\/results\/\d{3,}$/.test(url.pathname)) result=store.find(url.pathname.split('/').pop(),{gameMode:url.searchParams.get('mode')||'full',initials:url.searchParams.get('initials'),reference:url.searchParams.get('reference')});
       else {res.writeHead(404);res.end(JSON.stringify({error:'Not found'}));return;}
       res.end(JSON.stringify(result));
     }catch(error){res.writeHead(error.status||500);res.end(JSON.stringify({error:error.status?error.message:'Service unavailable'}));}

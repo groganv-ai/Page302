@@ -924,7 +924,7 @@ body {
 
 }
 
-#completeScoreValue {
+#completeScoreValue, #expressScore {
 
     color: #FFFF00;
 
@@ -950,7 +950,7 @@ body {
 
 }
 
-#completeGrid {
+#completeGrid, #expressRarity {
 
     width: 220px;
 

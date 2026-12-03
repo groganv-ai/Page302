@@ -6,20 +6,38 @@ const {spawn, execFileSync} = require('node:child_process');
 const {ScoreStore} = require('../store.cjs');
 const {seedReview, generateSubmissions} = require('../seed-review.cjs');
 const cwd = __dirname;
-const cli = path.join(cwd, 'node_modules/wrangler/bin/wrangler.js');
-const state = path.join(cwd, '.wrangler/runtime-check');
+const cli = process.env.PAGE302_WRANGLER || path.join(cwd, 'node_modules/wrangler/bin/wrangler.js');
+const state = path.join(cwd, '.wrangler/runtime-check-vs-shared-codes');
 const run = args => execFileSync(process.execPath, [cli, ...args], {cwd, encoding:'utf8'});
 const quote = value => value === null ? 'NULL' : typeof value === 'number' ? String(value) : "'" + String(value).replaceAll("'", "''") + "'";
 async function main() {
   fs.mkdirSync(state, {recursive:true});
   run(['d1','migrations','apply','DB','--local','--persist-to',state]);
   const store = new ScoreStore();
-  let sql = 'DELETE FROM release_events; DELETE FROM release_schedule; UPDATE release_control SET enabled=0,paused=0; DELETE FROM answers; DELETE FROM submissions; DELETE FROM publications; DELETE FROM packs;\n';
+  const capacity=[];
+  let sql = 'DELETE FROM vs_participants; DELETE FROM vs_challenges; DELETE FROM vs_squads; DELETE FROM release_events; DELETE FROM release_schedule; UPDATE release_control SET enabled=0,paused=0; DELETE FROM answers; DELETE FROM submissions; DELETE FROM publications; DELETE FROM packs;\n';
   try {
     seedReview(store);
     // Use a past pack for publication and a brief open window for submission checks.
     store.db.prepare('UPDATE packs SET formation=?,opens_at=?,closes_at=? WHERE id=?').run('4-3-3', new Date(Date.now()-3600000).toISOString(), new Date(Date.now()+3600000).toISOString(), '003');
-    for (const table of ['packs','submissions','answers','publications']) {
+    const {VSStore}=await import('./vs-store.mjs');
+    const {sqliteBinding}=require('../sqlite-binding.cjs');
+    const vs=new VSStore(sqliteBinding(store.db));
+    for(const mode of ['full','express']){
+      const packId=mode==='full'?'005':'006';
+      store.addPack({id:packId,formation:'4-4-2',revision:'capacity',opensAt:new Date(Date.now()-3600000).toISOString(),closesAt:new Date(Date.now()+3600000).toISOString()});
+      const codes=[];
+      for(let n=1;n<=21;n++){
+        const positions=mode==='express'?['GK','DF','DF','MD','MD','AT']:['GK','DF','DF','DF','DF','MD','MD','MD','MD','AT','AT','MAN'];
+        const answers=positions.map((position,i)=>({personId:(position==='MAN'?'manager:':'player:')+n+'-'+i,name:'Selection '+n+' '+i,position,clubs:['AAA'],rarity:'UNI',clubTier:position==='MAN'?null:1,contributions:[{recordId:'record-'+n+'-'+i,points:n*10+i}]}));
+        codes.push(store.submit({requestId:'runtime_capacity_'+mode+'_'+String(n).padStart(8,'0'),packId,gameMode:mode,initials:'AAA',answers,score:answers.reduce((sum,a)=>sum+a.contributions[0].points,0),guesses:positions.length+n}));
+      }
+      const id='runtime_capacity_'+mode+'_00000000000001';
+      await vs.create({...codes[0],gameMode:mode,challengeId:id});
+      for(let i=1;i<19;i++)await vs.enter(id,codes[i]);
+      capacity.push({id,mode,codes});
+    }
+    for (const table of ['packs','submissions','answers','publications','vs_squads','vs_challenges','vs_participants']) {
       for (const row of store.db.prepare('SELECT * FROM '+table).all()) {
         sql += 'INSERT INTO '+table+' ('+Object.keys(row).join(',')+') VALUES ('+Object.values(row).map(quote).join(',')+');\n';
       }
@@ -50,6 +68,26 @@ async function main() {
     const post = data => request('/api/submissions',{method:'POST',headers:{Origin:'http://localhost:8080','Content-Type':'application/json'},body:JSON.stringify(data)});
     const savedResponse=await post(input); assert.equal(savedResponse.status,200); const saved=await savedResponse.json();
     assert.equal(saved.score,input.score); assert.equal(saved.guesses,27); assert.match(saved.reference,/^\d{6}$/);
+    const vsBody={packId:input.packId,gameMode:'full',initials:saved.initials,reference:saved.reference,challengeId:'runtime_vs_challenge_0000000000001'};
+    const vsPost=(path,body)=>request('/api/vs'+path,{method:'POST',headers:{Origin:'http://localhost:8080','Content-Type':'application/json'},body:JSON.stringify(body)});
+    const vsCreated=await vsPost('',vsBody);assert.equal(vsCreated.status,200);const entry=await vsCreated.json();
+    assert.equal(entry.resultId,null);
+    const vsIntro=await (await request('/api/vs/'+vsBody.challengeId)).json();assert.equal(vsIntro.count,1);assert.equal(vsIntro.score,undefined);
+    const vsView=await (await vsPost('/'+vsBody.challengeId+'/view',vsBody)).json();
+    assert.equal(vsView.standings[0].score,input.score);assert.equal(vsView.combined.selections.length,12);
+    assert.deepEqual(await (await vsPost('',vsBody)).json(),entry);
+    for(const {id,mode,codes} of capacity){
+      const responses=await Promise.all(codes.slice(19).map(code=>vsPost('/'+id+'/enter',{...code,players:codes.slice(0,19)})));
+      assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);
+      const winner=responses.findIndex(r=>r.status===200),joined=await responses[winner].json();
+      assert.equal((await responses[1-winner].json()).error,'CHALLENGE FULL · 20 ENTRIES');
+      const full=await (await request('/api/vs/'+id)).json();assert.equal(full.count,20);assert.equal(full.acceptingEntries,false);
+      const results=await (await request('/api/vs/'+id+'/results/'+joined.resultId)).json();
+      assert.equal(results.standings.length,20);assert.equal(results.combined.selections.length,mode==='full'?12:6);
+      assert.equal(results.matchup.entrant.resultVersion,20);
+      assert.deepEqual(await (await vsPost('/'+id+'/enter',codes[19+winner])).json(),joined);
+    }
+    console.log('PASS: real Worker/D1 Full XI and Quick VI concurrent final-place submissions cap at 20, reject overflow, preserve retries and serve full results.');
     assert.equal((await post({...input,requestId:'runtime_forged_score',score:999999999})).status,422);
     assert.deepEqual(await (await post(input)).json(),saved);
     assert.equal((await post({...input,score:124})).status,409);
@@ -65,7 +103,7 @@ async function main() {
     const time=Date.now(),iso=n=>new Date(time+n).toISOString();
     const payload=JSON.parse(fs.readFileSync(path.join(cwd,'../../data/vggfax003.json'),'utf8'));
     payload.packNumber='004';
-    let releaseSql=`UPDATE packs SET closes_at=${quote(iso(-60000))} WHERE id='003';\n`;
+    let releaseSql=`UPDATE packs SET closes_at=${quote(iso(-60000))} WHERE id IN ('003','005','006');\n`;
     releaseSql+=scheduleSQL([{packId:'004',formation:payload.formation,revision:'runtime-release',sha256:'runtime-release',payload:JSON.stringify(payload),opensAt:iso(-60000),closesAt:iso(3600000)}]);
     releaseSql+=adminSQL('enable',[]);
     const releaseFile=path.join(state,'release-fixture.sql');fs.writeFileSync(releaseFile,releaseSql);
@@ -94,6 +132,7 @@ async function main() {
     console.log('PASS: real submission rate limiter returns 429/Retry-After while release reads remain available.');
     console.log('PASS: actual Cron handler closes pack 003, publishes one frozen result, opens 004, hides unreleased content and retries safely.');
     console.log('PASS: actual Worker/D1 runtime, 10 closed results, lookup, 12 saved answers, unchanged score/guesses, retry, conflicts, closed pack, CORS and body validation.');
+    console.log('PASS: actual Worker/D1 VS creation, immutable squad snapshot, code-referenced waiting results, combined assignment and idempotent retry.');
   } finally { child.kill(); }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
