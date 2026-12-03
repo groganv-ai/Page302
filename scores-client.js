@@ -46,7 +46,8 @@ async function submitCompletedScore(event) {
         const response=await fetch(scoresServiceUrl.replace(/\/$/,'')+'/api/submissions',{
             method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
             body:JSON.stringify({requestId:attempt.requestId,packId:attempt.packId,initials:attempt.initials,
-                score:attempt.score,guesses:attempt.guesses,answers:attempt.answers})});
+                score:attempt.score,guesses:attempt.guesses,answers:attempt.answers.map((answer,index)=>({...answer,
+                    submissionOrder:typeof progressPicks==='undefined'?index:progressPicks.findIndex(p=>p.slot===(index===11?12:index))}))})});
         const receipt=await response.json();
         if(!response.ok)throw Object.assign(new Error(receipt.error||'Unable to save'), {status:response.status});
         if(!/^\d{6}$/.test(receipt.reference)||receipt.packId!==attempt.packId||receipt.score!==attempt.score||receipt.initials!==attempt.initials)throw new Error('Invalid receipt');

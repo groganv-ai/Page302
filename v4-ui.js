@@ -1,14 +1,14 @@
-let answerBallFlashTimer;
+const answerBallFlashTimers=new WeakMap();
 function flashAnswerBall(icon,colour){
- clearTimeout(answerBallFlashTimer);
+ clearTimeout(answerBallFlashTimers.get(icon));
  const coloured='data:image/svg+xml,'+encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 20\" shape-rendering=\"crispEdges\"><path fill=\"white\" d=\"M6 0h8v1h3v2h2v3h1v8h-1v3h-2v2h-3v1H6v-1H3v-2H1v-3H0V6h1V3h2V1h3z\"/><g fill=\"black\"><path d=\"M8 6h4v1h2v4h-1v2H7v-2H6V7h2zM5 2h3v2H6v1H4V3h1zM14 3h2v1h1v2h-3zM16 10h2v3h-1v2h-2v-3h1zM10 16h3v2H9v-1h1zM2 9h2v1h1v3H2z\"/></g></svg>".replace('fill="white"','fill="'+colour+'"'));
  let step=0;
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  function tick(){
   icon.src=step%2===0?coloured:'assets/ball.svg';step++;
   if(step>=(reduced?1:4)){
-   answerBallFlashTimer=setTimeout(()=>{icon.src='assets/ball.svg';},reduced?600:250);
-  }else answerBallFlashTimer=setTimeout(tick,250);
+   answerBallFlashTimers.set(icon,setTimeout(()=>{icon.src='assets/ball.svg';},reduced?600:250));
+  }else answerBallFlashTimers.set(icon,setTimeout(()=>{if(icon.isConnected)tick();},250));
  }
  tick();
 }

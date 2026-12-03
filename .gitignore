@@ -6,3 +6,5 @@ node_modules/
 .wrangler/
 outputs/report-*.png
 outputs/*review.png
+outputs/vs/
+outputs/express/
