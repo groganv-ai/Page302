@@ -152,8 +152,8 @@ for(const mode of ['express','full'])test(mode+' VS create, accept, reveal, mult
   await a.getByRole('button',{name:'ENTER THIS SQUAD',exact:true}).click();await a.getByRole('button',{name:'KICK OFF',exact:true}).waitFor();
   assert.equal(await a.evaluate(()=>currentGame.totalGuesses),2);assert.equal(await a.evaluate(()=>Object.keys(squadDisplay).length),0);
   assert.equal(store.db.prepare('SELECT count(*) n FROM submissions').get().n,4);
-  assert.equal(await a.evaluate(()=>APP_BUILD),'v4.1.69_002');
-  assert.equal(await a.locator('#buildLabel').textContent(),'v4.1.69_002');
+  assert.equal(await a.evaluate(()=>APP_BUILD),'v4.1.70_002');
+  assert.equal(await a.locator('#buildLabel').textContent(),'v4.1.70_002');
  }finally{await browser.close();store.close();}
 });
 test('animated reveal replaces answers with points before totals rise',{timeout:30000},async()=>{
@@ -177,6 +177,15 @@ test('animated reveal replaces answers with points before totals rise',{timeout:
   assert.match(await b.locator('.vsTeamScore').first().textContent(),/: 0$/);
   await b.waitForFunction(()=>!document.querySelector('.vsTeamScore').textContent.endsWith(': 0'));
   await b.getByRole('button',{name:'PAUSE',exact:true}).click();
+  for(const width of [320,360,390,430,540]){
+   await b.setViewportSize({width,height:800});
+   const collisions=await b.locator('.vsActive .vsAwarded').evaluateAll(cards=>cards.map(card=>{
+    const ball=card.querySelector('.feedbackBall').getBoundingClientRect(),text=card.querySelector('div').getBoundingClientRect();
+    return ball.left<text.right&&ball.right>text.left;
+   }));
+   assert.deepEqual(collisions,[false,false],'Icon overlaps text at '+width);
+   assert.equal(await b.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  }
   assert.deepEqual(errors,[]);
  }finally{await browser.close();store.close();}
 });

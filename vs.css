@@ -186,7 +186,8 @@ body.vsPageOpen> :not(#vsDialog){display:none!important;}
 .vsDialog .vsActive .vsAnswer>.feedbackBall{position:absolute;top:50%;margin-top:-12px;left:calc((clamp(44px,8vw,104px) - 24px)/2);}
 .vsDialog .vsActive .vsBoardSide:first-child .vsAnswer>.feedbackBall{left:auto;right:calc((clamp(44px,8vw,104px) - 24px)/2);}
 @media(max-width:540px){
- .vsDialog .vsActive.vsBoardRow{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);}
- .vsDialog .vsActive .vsAnswer>.feedbackBall{left:12px;margin-top:-10px;}
- .vsDialog .vsActive .vsBoardSide:first-child .vsAnswer>.feedbackBall{left:auto;right:12px;}
+ .vsDialog .vsBoard .vsBoardRow{grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);column-gap:28px;}
+ .vsDialog .vsActive .vsAnswer>.feedbackBall{left:-26px;margin-top:-10px;}
+ .vsDialog .vsActive .vsBoardSide:first-child .vsAnswer>.feedbackBall{left:auto;right:-26px;}
+ .vsDialog .vsActive .feedbackPoints{font-size:clamp(14px,4.5vw,20px);}
 }
