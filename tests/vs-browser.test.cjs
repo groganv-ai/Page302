@@ -42,6 +42,10 @@ test('Quick VI and Full XI leaderboard tabs share one player rarity pool',{timeo
   await page.locator('#gameCompleteOverlay .completeDismiss').click();store.now=()=>new Date('2100-01-01');const snapshot=store.finalize('003');
   assert.equal(snapshot.totalSubmissions,2);await page.locator('.footerScores').click();await page.locator('#leaderboardRows button').waitFor();
   assert.match(await page.locator('#leaderboardTitle').textContent(),/FULL XI/);assert.equal(await page.locator('#leaderboardRows tr').count(),1);
+  assert.equal(await page.locator('#leaderboard').evaluate(e=>e.previousElementSibling.className),'leaderboardModes');
+  assert.deepEqual(await page.locator('.leaderboardModes [role=tab]').allTextContents(),['QUICK VI','FULL XI']);
+  assert.equal(await page.locator('.leaderboardModes [data-mode=full]').getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('.leaderboardModes [data-mode=full]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(0, 0, 255)');
   await page.locator('.leaderboardModes button[data-mode=express]').click();await page.waitForFunction(()=>publishedPack?.gameMode==='express');
   assert.match(await page.locator('#leaderboardTitle').textContent(),/QUICK VI/);assert.equal(await page.locator('#leaderboardRows tr').count(),1);
   await page.locator('#leaderboardRows button').click();assert.equal(await page.locator('.closedAnswer').count(),6);
@@ -78,25 +82,40 @@ for(const mode of ['express','full'])test(mode+' VS create, accept, reveal, mult
   await b.getByRole('button',{name:'PAUSE',exact:true}).click();assert.equal(await b.locator('.vsActive .vsAnswer').count(),2);
   await b.getByRole('button',{name:'NEXT',exact:true}).click();assert.match(await b.locator('.vsRevealCount').textContent(),/^1 \/ /);
   assert.match(await b.locator('.vsActive .vsPosition').textContent(),/DF/);
+  assert.equal(await b.locator('.vsBoardRow').nth(1).locator('.vsCompactPick').count(),2);
+  assert.deepEqual(await b.locator('.vsBoardRow').nth(1).locator('.vsCompactName').evaluateAll(es=>es.map(e=>getComputedStyle(e).color)),['rgb(255, 255, 255)','rgb(255, 255, 255)']);
+  const centres=await b.locator('.vsBoard').evaluate(board=>{
+   const prior=board.querySelector('.vsCompactPick').getBoundingClientRect(),current=board.querySelector('.vsActive .vsAnswer>div').getBoundingClientRect();
+   return [(prior.left+prior.right)/2,(current.left+current.right)/2];
+  });
+  assert.ok(Math.abs(centres[0]-centres[1])<=1,JSON.stringify(centres));
+  assert.equal(await b.locator('#vsDialog .pageHeader').isVisible(),true);
+  assert.equal(await b.locator('#vsDialog .footerBar').isVisible(),true);
   assert.equal(await b.locator('#vsDialog').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
   fs.mkdirSync(path.join(root,'outputs/vs'),{recursive:true});await b.screenshot({path:path.join(root,'outputs/vs/'+mode+'-reveal-mobile.png'),fullPage:true});
   await b.getByRole('button',{name:'SKIP TO RESULT',exact:true}).click();
   assert.match(await b.locator('#vsDialog').textContent(),/GUESSES/);
   const skippedScore=await b.locator('.vsMatchStats tr').nth(1).textContent();
-  await b.getByRole('button',{name:'VIEW SQUADS',exact:true}).click();assert.equal(await b.locator('#vsTitle').textContent(),'SQUADS');
-  assert.equal(await b.locator('.vsBoardRow:not(.vsBoardNames)').count(),mode==='express'?6:12);
-  assert.equal(await b.locator('.vsBoardRow:not(.vsBoardNames)').first().locator('.vsSquadPick').count(),2);
-  assert.equal(await b.locator('#vsDialog').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
-  await b.getByRole('button',{name:'BACK TO RESULT',exact:true}).click();
-  assert.equal(await b.locator('#vsDialog').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
+  const resultAlignment=await b.locator('.vsMatchStats').evaluate(table=>{
+   const names=[...table.querySelectorAll('.vsResultName>span')];
+   return names.map((name,i)=>{const n=name.getBoundingClientRect(),score=table.rows[1].cells[i===0?0:2].getBoundingClientRect();return Math.abs((n.left+n.right-score.left-score.right)/2);});
+  });
+  assert.ok(resultAlignment.every(delta=>delta<=1),JSON.stringify(resultAlignment));
+  assert.equal(await b.locator('#vsDialog').evaluate(e=>e.tagName),'MAIN');
+  assert.equal(await b.locator('.vsPageSection h2').allTextContents().then(v=>v.join(',')),'LEAGUE TABLE,'+(mode==='express'?'COMBINED VI':'COMBINED XI')+',SHARE');
+  await b.locator('.vsStandings .resultName').first().click();
+  assert.equal(await b.locator('.vsLeagueDetail .closedAnswer').count(),mode==='express'?6:12);
+  await b.locator('.vsStandings .resultName').first().click();
+  assert.equal(await b.locator('.vsLeagueDetail').count(),0);
+  assert.equal(await b.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   fs.mkdirSync(path.join(root,'outputs/vs'),{recursive:true});await b.screenshot({path:path.join(root,'outputs/vs/'+mode+'-mobile.png'),fullPage:true});
   await b.getByRole('button',{name:'SEND RESULT BACK',exact:true}).click();
   await b.waitForFunction(()=>window.sharedText?.includes('VS RESULT'));
   const resultText=await b.evaluate(()=>window.sharedText),resultUrl=resultText.split('\n').at(-1);assert.doesNotMatch(resultText.split('\n').slice(0,-1).join('\n'),/SCORE|GUESSES|WINS/);
   const twoCodes=new URLSearchParams(new URL(resultUrl).hash.slice(1)).get('players').split('.');assert.equal(twoCodes.length,2);
-  await b.getByRole('button',{name:mode==='express'?'COMBINED VI':'COMBINED XI',exact:true}).click();assert.match(await b.locator('#vsDialog').textContent(),/COMBINED SCORE/);
-  assert.equal(await b.locator('.vsSquadPick').count(),mode==='express'?6:12);
-  await b.getByRole('button',{name:'BACK TO RESULT',exact:true}).click();await b.getByRole('button',{name:'PLAY TOMORROW',exact:true}).click();
+  assert.match(await b.locator('.vsCombinedTeam').locator('..').textContent(),/COMBINED SCORE/);
+  assert.equal(await b.locator('.vsCombinedTeam .closedAnswer').count(),mode==='express'?6:12);
+  await b.getByRole('button',{name:'PLAY TOMORROW',exact:true}).click();
   await b.waitForFunction(()=>window.sharedText.includes('PLAY TOMORROW'));
   const tomorrowUrl=await b.evaluate(()=>window.sharedText.split('\n').at(-1));
   const tomorrow=await player(tomorrowUrl,true);await tomorrow.getByRole('button',{name:'SHARE NEXT MATCH',exact:true}).waitFor();
@@ -104,7 +123,7 @@ for(const mode of ['express','full'])test(mode+' VS create, accept, reveal, mult
   await b.getByRole('button',{name:'INVITE ANOTHER',exact:true}).click();await b.waitForFunction(()=>window.sharedText?.includes('VS CHALLENGE'));const groupInvite=await b.evaluate(()=>window.sharedText.split('\n').at(-1));
   assert.deepEqual(new URLSearchParams(new URL(groupInvite).hash.slice(1)).get('players').split('.'),twoCodes);
   const c=await player(groupInvite);await c.getByRole('button',{name:'NEW GAME',exact:true}).click();await c.waitForFunction(mode=>page302Express.state().activeMode===mode&&!document.getElementById('vsDialog').open,mode);await complete(c,mode,3);await c.click('[data-vs-mode="'+mode+'"]');await c.getByRole('button',{name:'KICK OFF',exact:true}).waitFor();
-  assert.equal(await c.locator('#vsTitle').textContent(),'CURRENT LEADER');await c.getByRole('button',{name:'SKIP TO RESULT',exact:true}).click();assert.equal(await c.locator('.vsStandings tr').count(),4);
+  assert.equal(await c.locator('#vsTitle').textContent(),'KICK OFF');await c.getByRole('button',{name:'SKIP TO RESULT',exact:true}).click();assert.equal(await c.locator('.vsStandings tr').count(),4);
   await c.getByRole('button',{name:'SEND RESULT BACK',exact:true}).click();await c.waitForFunction(()=>window.sharedText?.includes('VS RESULT'));const thirdUrl=await c.evaluate(()=>window.sharedText.split('\n').at(-1));
   const threeCodes=new URLSearchParams(new URL(thirdUrl).hash.slice(1)).get('players').split('.');assert.equal(threeCodes.length,3);assert.deepEqual(threeCodes.slice(0,2),twoCodes);
   const viewer=await player(thirdUrl,true);await viewer.getByRole('button',{name:'SKIP TO RESULT',exact:true}).click();
@@ -133,7 +152,32 @@ for(const mode of ['express','full'])test(mode+' VS create, accept, reveal, mult
   await a.getByRole('button',{name:'ENTER THIS SQUAD',exact:true}).click();await a.getByRole('button',{name:'KICK OFF',exact:true}).waitFor();
   assert.equal(await a.evaluate(()=>currentGame.totalGuesses),2);assert.equal(await a.evaluate(()=>Object.keys(squadDisplay).length),0);
   assert.equal(store.db.prepare('SELECT count(*) n FROM submissions').get().n,4);
-  assert.equal(await a.evaluate(()=>APP_BUILD),'v4.1.61_002');
+  assert.equal(await a.evaluate(()=>APP_BUILD),'v4.1.69_002');
+  assert.equal(await a.locator('#buildLabel').textContent(),'v4.1.69_002');
+ }finally{await browser.close();store.close();}
+});
+test('animated reveal replaces answers with points before totals rise',{timeout:30000},async()=>{
+ const {store,browser,player,errors}=await fixture();
+ try{
+  const a=await player();await a.click('#playExpress');await complete(a,'express');await a.click('[data-vs-mode="express"]');await a.waitForFunction(()=>window.sharedText?.includes('VS CHALLENGE'));
+  const b=await player(await a.evaluate(()=>window.sharedText.split('\n').at(-1)),true);
+  await b.emulateMedia({reducedMotion:'no-preference'});
+  await b.getByRole('button',{name:'NEW GAME',exact:true}).click();await b.waitForFunction(()=>page302Express.state().activeMode==='express'&&!document.getElementById('vsDialog').open);await complete(b,'express',2);await b.click('[data-vs-mode="express"]');
+  await b.getByRole('button',{name:'KICK OFF',exact:true}).click();
+  assert.equal(await b.locator('.vsActive .vsAnswer').count(),1);
+  await b.locator('.vsActive .vsBoardSide:last-child .vsAnswer').waitFor();
+  await b.locator('.vsActive .vsAwarded').first().waitFor();
+  assert.equal(await b.locator('.vsActive .playerName').first().isVisible(),false);
+  assert.equal(await b.locator('.vsActive .feedbackPoints').first().isVisible(),true);
+  const awardAlignment=await b.locator('.vsActive .vsAwarded').evaluateAll(cards=>cards.map(card=>{
+   const ball=card.querySelector('.feedbackBall').getBoundingClientRect(),points=card.querySelector('.feedbackPoints').getBoundingClientRect();
+   return Math.abs((ball.top+ball.bottom-points.top-points.bottom)/2);
+  }));
+  assert.ok(awardAlignment.every(delta=>delta<=1),JSON.stringify(awardAlignment));
+  assert.match(await b.locator('.vsTeamScore').first().textContent(),/: 0$/);
+  await b.waitForFunction(()=>!document.querySelector('.vsTeamScore').textContent.endsWith(': 0'));
+  await b.getByRole('button',{name:'PAUSE',exact:true}).click();
+  assert.deepEqual(errors,[]);
  }finally{await browser.close();store.close();}
 });
 for(const mode of ['express','full'])test(mode+' joins with a code from another browser without submitting again',{timeout:60000},async()=>{
@@ -180,8 +224,7 @@ for(const mode of ['express','full'])test(mode+' full 20-entry chain shares resu
   await last.getByRole('button',{name:'SEND RESULT BACK',exact:true}).click();await last.waitForFunction(()=>window.sharedText?.includes('VS RESULT'));
   const shared=await last.evaluate(()=>window.sharedText.split('\n').at(-1));assert.ok(shared.length<512);
   assert.equal(new URLSearchParams(new URL(shared).hash.slice(1)).get('players').split('.').length,20);
-  await last.getByRole('button',{name:mode==='express'?'COMBINED VI':'COMBINED XI',exact:true}).click();
-  assert.equal(await last.locator('.vsSquadPick').count(),mode==='express'?6:12);await last.getByRole('button',{name:'BACK TO RESULT',exact:true}).click();
+  assert.equal(await last.locator('.vsCombinedTeam .closedAnswer').count(),mode==='express'?6:12);
   assert.equal(await last.locator('#vsDialog').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
   fs.mkdirSync(path.join(root,'outputs/vs'),{recursive:true});await last.screenshot({path:path.join(root,'outputs/vs/'+mode+'-capacity-mobile.png'),fullPage:true});
   const original=store.db.prepare('SELECT * FROM vs_participants WHERE challenge_id=? ORDER BY result_version').all(id);

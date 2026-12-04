@@ -1,13 +1,20 @@
 let publishedPack=null, resultRows=[], resultPage=0, resultLoad=0, resultRanking="score", resultFiltered=false;
 let resultDirections={score:"highest",rarity:"lowest"};
 let leaderboardMode='full';
-const modePicker=document.createElement('div');modePicker.className='leaderboardModes';modePicker.setAttribute('aria-label','Leaderboard game mode');
-for(const [mode,label] of [['full','FULL XI'],['express','QUICK VI']]){
+const modePicker=document.createElement('div');modePicker.className='leaderboardModes';modePicker.setAttribute('role','tablist');modePicker.setAttribute('aria-label','Leaderboard game mode');
+for(const [mode,label] of [['express','QUICK VI'],['full','FULL XI']]){
  const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.mode=mode;
+ button.setAttribute('role','tab');button.setAttribute('aria-controls','leaderboard');
  button.onclick=()=>{leaderboardMode=mode;showScores();};modePicker.append(button);
 }
-document.getElementById('leaderboardTitle').after(modePicker);
-const rarityPoolNote=document.createElement('p');rarityPoolNote.textContent='PLAYER RARITY: FULL XI + QUICK VI SUBMISSIONS';rarityPoolNote.className='rarityPoolNote';rarityPoolNote.title='Managers use Full XI submissions only';modePicker.after(rarityPoolNote);
+document.getElementById('leaderboard').before(modePicker);
+const rarityPoolNote=document.createElement('p');rarityPoolNote.textContent='PLAYER RARITY: FULL XI + QUICK VI SUBMISSIONS';rarityPoolNote.className='rarityPoolNote';rarityPoolNote.title='Managers use Full XI submissions only';modePicker.before(rarityPoolNote);
+modePicker.addEventListener('keydown',event=>{
+ if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+ event.preventDefault();const tabs=[...modePicker.children],index=tabs.indexOf(document.activeElement);
+ const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+ tabs[next].focus();tabs[next].click();
+});
 const RESULT_PAGE_SIZE=15;
 function resultNode(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;}
 function resultCubes(answer, compact=false){
@@ -19,10 +26,16 @@ function resultCubes(answer, compact=false){
  if(answer.position!=='MAN'){const rarity=resultNode('span','','resultCube');rarity.style.background=colors[answer.rarity]||'#fff';pair.append(rarity);}
  return pair;
 }
+function resultAnswerRow(answer, trailing){
+ const row=resultNode('div',undefined,'closedAnswer');
+ row.append(resultNode('span',answer.position==='MAN'?'MN':answer.position),resultCubes(answer),resultNode('span',answer.contributions.length>1?'×'+answer.contributions.length:''),resultNode('span',answer.name));
+ row.append(typeof trailing==='string'?resultNode('span',trailing):trailing);
+ return row;
+}
 async function resultsRequest(path){if(!scoresServiceUrl)throw Error('SCORE SERVICE NOT CONNECTED');const response=await fetch(scoresServiceUrl.replace(/\/$/,'')+path,{signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('RESULTS UNAVAILABLE');return response.json();}
 async function showScores(){
  modePicker.hidden=false;
- modePicker.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===leaderboardMode)));
+ modePicker.querySelectorAll('button').forEach(button=>{const selected=button.dataset.mode===leaderboardMode;button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;});
  document.getElementById('rarestAward').hidden=true;
  document.getElementById('leaderboard').hidden=false;
  document.querySelector('.resultPackLine').hidden=false;
@@ -78,7 +91,7 @@ function openClosedResult(r){
  const actions=resultNode('div',undefined,'closedActions');const share=resultNode('button','SHARE');share.type='button';share.onclick=()=>shareClosedResult(r);
  const close=resultNode('button','×');close.type='button';close.setAttribute('aria-label','Close detailed result');close.onclick=()=>panel.hidden=true;actions.append(share,close);heading.append(actions);panel.append(heading);
  panel.append(resultNode('p','RANK #'+r.rank+' · SCORE '+r.score+' · RARITY '+r.rarityScore.toFixed(1)+'%','closedMetrics'));
- r.answers.forEach(a=>{const row=resultNode('div',undefined,'closedAnswer');row.append(resultNode('span',a.position==='MAN'?'MN':a.position),resultCubes(a),resultNode('span',a.contributions.length>1?'×'+a.contributions.length:''),resultNode('span',a.name),resultNode('span',a.percentage.toFixed(1)+'%'));panel.append(row);});
+ r.answers.forEach(a=>panel.append(resultAnswerRow(a,a.percentage.toFixed(1)+'%')));
  const play=resultNode('button','PLAY PAGE302','resultPlay');play.type='button';play.onclick=hideScores;panel.append(play);panel.append(resultNode('div','','closedShareStatus'));panel.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 async function shareClosedResult(r){

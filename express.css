@@ -9,12 +9,12 @@
 .modeCard h3{background:#0000ff;color:#fff;padding:10px;margin:0 0 12px;}
 .modeCard p{margin:0;display:flex;align-items:center;justify-content:center;font-size:.85em;}
 #modeChoice button,.modeStatus button{font:inherit;color:#fff;background:#000;border:2px solid #00ff00;min-height:44px;padding:8px;cursor:pointer;}
-#modeChoice button:focus-visible,#expressCheckpoint button:focus-visible,.modeTabs button:focus-visible,.modeStatus button:focus-visible{outline:3px solid #ffff00;outline-offset:2px;}
+#modeChoice button:focus-visible,#expressCheckpoint button:focus-visible,:is(.modeTabs,#scoresOverlay .leaderboardModes) button:focus-visible,.modeStatus button:focus-visible{outline:3px solid #ffff00;outline-offset:2px;}
 #modeResume{display:flex;gap:12px;flex-wrap:wrap;}#modeResume[hidden]{display:none;}
 #modeResume button{flex:1;}
-.modeTabs{display:flex!important;padding:0!important;gap:0;background:#000!important;}
-.modeTabs button{font:inherit;font-size:clamp(12px,2vw,20px);color:#fff;background:#000;border:0;min-height:44px;flex:1;padding:6px 2px;cursor:pointer;}
-.modeTabs button[aria-selected=true]{background:#0000ff;}
+:is(.modeTabs,#scoresOverlay .leaderboardModes){display:flex!important;padding:0!important;gap:0;background:#000!important;}
+:is(.modeTabs,#scoresOverlay .leaderboardModes) button{font:inherit;font-size:clamp(12px,2vw,20px);color:#fff;background:#000;border:0;min-height:44px;flex:1;padding:6px 2px;cursor:pointer;}
+:is(.modeTabs,#scoresOverlay .leaderboardModes) button[aria-selected=true]{background:#0000ff;}
 .modeStatus{padding:8px;font-size:12px;line-height:1.5;overflow-wrap:anywhere;}
 .modeStatus span{display:block;color:#ffff00;}
 .modeStatus p{margin:8px 0;}
@@ -51,10 +51,10 @@
 @media(max-width:540px){#modeChoice #modeCards{grid-template-columns:1fr;}#modeChoice .modeCard{grid-template-rows:auto repeat(3,32px) auto;}}
 
 #squadBoard[hidden],.modeStatus[hidden]{display:none!important;}
-.modeTabs button[aria-selected="true"]{background:#0000ff;color:#fff;opacity:1;}
+:is(.modeTabs,#scoresOverlay .leaderboardModes) button[aria-selected="true"]{background:#0000ff;color:#fff;opacity:1;}
 
 .modeTabs[hidden]{display:none!important;}
-.modeTabs button[aria-selected="false"]{box-shadow:inset 0 0 0 2px #0000ff;}
+:is(.modeTabs,#scoresOverlay .leaderboardModes) button[aria-selected="false"]{box-shadow:inset 0 0 0 2px #0000ff;}
 
 #expressCheckpoint button{--result-accent:#ffff00;border:2px solid var(--result-accent);padding:10px 12px;color:var(--result-accent);background:#000;box-sizing:border-box;}
 #expressCheckpoint #continueFull{--result-accent:#00ff00;}
@@ -66,6 +66,4 @@
 #quickInitials{width:5ch;font:inherit;text-transform:uppercase;background:#000;color:#fff;border:2px solid #fff;padding:8px;}
 #expressCheckpoint #submitQuickScore{font:inherit;font-size:18px;min-height:44px;cursor:pointer;}
 #expressCheckpoint #submitQuickScore:disabled{opacity:.6;cursor:default;}
-.leaderboardModes{display:flex;gap:12px;justify-content:center;margin:12px 0;}
-.leaderboardModes button{font:inherit;background:#000;color:#fff;border:2px solid #00ffff;padding:8px;}
-.leaderboardModes button[aria-pressed=true]{background:#0000ff;}
+.leaderboardModes{margin:0;border:3px solid #00ff00;border-bottom:0;}

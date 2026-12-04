@@ -16,14 +16,21 @@
  const colors={UNI:'#ff00ff',SUB:'#00ffff',UTL:'#00ff00',ENG:'#ffff00',LEG:'#fff'};
  const modeName=mode=>mode==='express'?'QUICK VI':'FULL XI';
  const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
- const dialog=node('dialog',undefined,'vsDialog');dialog.id='vsDialog';dialog.setAttribute('aria-labelledby','vsTitle');
+ const dialog=node('main',undefined,'vsDialog');dialog.id='vsDialog';dialog.hidden=true;dialog.open=false;dialog.setAttribute('aria-labelledby','vsTitle');
+ let returnFocus=null,returnScroll=0;
+ const chromeNodes=[...document.querySelectorAll('.pageHeader,.footerBar,.footerSocial,.copyright')].map(element=>{const marker=document.createComment('VS shared page chrome');element.before(marker);return {element,marker};});
+ const footer=node('footer',undefined,'vsPageFooter');
+ footer.addEventListener('click',event=>{if(!event.target.closest('.vsReopen'))dialog.close();},true);
+ dialog.close=()=>{stop();dialog.hidden=true;dialog.open=false;for(const {element,marker} of chromeNodes)marker.after(element);document.body.classList.remove('vsPageOpen');window.scrollTo(0,returnScroll);returnFocus?.focus({preventScroll:true});};
+ dialog.showModal=()=>{returnFocus=document.activeElement;returnScroll=scrollY;for(const {element} of chromeNodes){if(element.matches('.pageHeader'))dialog.prepend(element);else footer.append(element);}dialog.append(footer);dialog.hidden=false;dialog.open=true;document.body.classList.add('vsPageOpen');window.scrollTo(0,0);title.focus({preventScroll:true});};
  const title=node('h2','PAGE302 – VS','completeTitle');title.id='vsTitle';
+ title.tabIndex=-1;
  const close=node('button','×','completeDismiss');close.type='button';close.setAttribute('aria-label','Close VS');
  const content=node('div',undefined,'vsContent'),status=node('p','','vsStatus');status.setAttribute('role','status');
  const header=node('div',undefined,'completeHeading');header.append(title,close);dialog.append(header,content,status);document.body.append(dialog);
  function stop(){run++;clearTimeout(revealTimer);}
  close.onclick=()=>{stop();dialog.close();};dialog.addEventListener('cancel',stop);
- function open(heading){stop();screen=heading;title.textContent=heading;content.replaceChildren();status.textContent='';if(!dialog.open)dialog.showModal();}
+ function open(heading){stop();screen=heading;title.textContent=heading;content.replaceChildren();status.textContent='';if(!dialog.open)dialog.showModal();else{window.scrollTo(0,0);title.focus({preventScroll:true});}}
  const historyKey='page302.vs.history';
  function historyEntries(){try{return JSON.parse(localStorage.getItem(historyKey)||'[]');}catch{return [];}}
  const reopen=node('button','VS','vsReopen');reopen.type='button';reopen.hidden=!challengeId&&!historyEntries().length;document.querySelector('.footerBar').append(reopen);
@@ -213,10 +220,11 @@
   }catch(e){status.textContent=e.message;button('RETRY',load);}
  }
  function showKickoff(){
-  open(result.matchup.entrant.resultVersion===2?'YOUR CHALLENGER':'CURRENT LEADER');
+  open('KICK OFF');
   content.append(node('p',modeName(intro.gameMode)+' · GAME #'+intro.packId),node('p',result.matchup.opponent.initials,'vsInitials'),node('p','CAN YOU TAKE THE LEAD?'));
   button('KICK OFF',reveal);button('SKIP TO RESULT',finalResult);
   if(intro.acceptingEntries)button('USE A CODE',useCode);
+  pageSections(false);
  }
  function pointsColour(p){
   const modern=Number(intro.packId)>=9;
@@ -270,6 +278,7 @@
   const pause=button('PAUSE',()=>{paused=!paused;pause.textContent=paused?'PLAY':'PAUSE';clearTimeout(revealTimer);if(!paused)schedule();},controls);
   button('NEXT',()=>{clearTimeout(revealTimer);if(!awarded)award();advance();},controls);
   button('SKIP',finalResult,controls).setAttribute('aria-label','SKIP TO RESULT');
+  pageSections(false);
   function schedule(){if(!paused)revealTimer=setTimeout(!rightRevealed?revealRight:awarded?advance:award,!rightRevealed?900:awarded?(index===rows.length-1?5000:3500):(rows[index].left.rarity==='UNI'||rows[index].right.rarity==='UNI'?2500:2000));}
   function revealRight(continueSequence=true){
    if(run!==generation||rightRevealed)return;rightRevealed=true;
@@ -280,13 +289,13 @@
   function award(){
    if(run!==generation||awarded)return;revealRight(false);awarded=true;
    const {row,left,right}=rows[index],fromA=totalA,fromB=totalB;totalA+=left.points;totalB+=right.points;
-   row.querySelectorAll('.feedbackPoints').forEach(e=>e.hidden=false);
+   row.querySelectorAll('.vsAnswer').forEach(card=>{card.classList.add('vsAwarded');card.querySelector('.feedbackPoints').hidden=false;});
    const winningSide=left.points===right.points?null:rows[index][left.points>right.points?'l':'r'];
    if(winningSide)flashAnswerBall(winningSide.querySelector('.feedbackBall'),left.points>right.points?'#00ff00':'#00ffff');
    markWinner(rows[index]);
    if(reduced)updateScore(totalA,totalB);
-   else{const started=performance.now(),toA=totalA,toB=totalB;const frame=now=>{
-    if(run!==generation||totalA!==toA||totalB!==toB)return;const fraction=Math.min(1,(now-started)/600);
+   else{const started=performance.now()+700,toA=totalA,toB=totalB;const frame=now=>{
+    if(run!==generation||totalA!==toA||totalB!==toB)return;const fraction=Math.max(0,Math.min(1,(now-started)/600));
     updateScore(Math.round(fromA+(toA-fromA)*fraction),Math.round(fromB+(toB-fromB)*fraction));
     if(fraction<1)requestAnimationFrame(frame);
    };requestAnimationFrame(frame);}
@@ -333,34 +342,59 @@
   if(result.full)content.append(node('p','CHALLENGE FULL · '+result.count+'/'+result.entryLimit+' ENTRIES'));
   const stats=node('table',undefined,'vsMatchStats');stats.setAttribute('aria-label','Match statistics');
   const heading=node('tr');
-  for(const [text,cls] of [[b.initials,'vsResultLeader'],['',''],[a.initials,'vsResultChallenger']]){const cell=node('th',text,cls);cell.scope='col';heading.append(cell);}stats.append(heading);
+  for(const [player,cls] of [[b,'vsResultLeader'],[null,''],[a,'vsResultChallenger']]){
+   const cell=node('th',undefined,cls);cell.scope='col';
+   if(player){const name=node('span',undefined,'vsResultName');
+    if(winner?.id===player.id){const ball=node('img',undefined,'vsWinnerBall');ball.src='assets/ball.svg';ball.alt='Winner';name.append(ball);}
+    name.append(node('span',player.initials));cell.append(name);
+   }heading.append(cell);
+  }stats.append(heading);
   const metrics=p=>[p.score,p.guesses,p.selections.filter(s=>s.points>(p===a?b:a).selections.find(o=>o.slotId===s.slotId).points).length,p.selections.filter(s=>s.rarity==='UNI').length,new Set(p.selections.map(s=>s.clubSeasonId)).size];
   const left=metrics(b),right=metrics(a);
   ['POINTS','GUESSES','POSITIONS WON','UNICORNS','CLUBS USED'].forEach((label,i)=>{const row=node('tr'),name=node('th',label);name.scope='row';row.append(node('td',left[i],'vsResultLeader'),name,node('td',right[i],'vsResultChallenger'));stats.append(row);});content.append(stats);
-  if(result.standings.length>2){content.append(node('h3','LATEST COMPETITION STANDINGS'));
-   if(result.standings.length>a.resultVersion)content.append(node('p','MATCHUP ABOVE IS HISTORICAL · STANDINGS BELOW INCLUDE LATER ENTRIES'));
-   const table=node('table',undefined,'vsStandings');const head=node('tr');for(const h of ['RANK','INITIALS','POINTS','GUESSES'])head.append(node('th',h));table.append(head);
-   for(const p of result.standings){const row=node('tr',undefined,p.rank===1?'vsLeader':'');if(p.id===a.id)row.classList.add('vsCurrent');for(const value of [p.rank,p.initials,p.score,p.guesses])row.append(node('td',value));table.append(row);}content.append(table);
-  }
-  button('SEND RESULT BACK',()=>share('result',challengeId,a.id));
-  button('VIEW SQUADS',()=>{open('SQUADS');content.append(comparisonBoard(b,a,true).board);button('BACK TO RESULT',finalResult);});
-  button(intro.gameMode==='express'?'COMBINED VI':'COMBINED XI',()=>{
-   open(intro.gameMode==='express'?'COMBINED VI':'COMBINED XI');content.append(node('p','COMBINED SCORE · '+result.combined.score));
-   const team=node('div',undefined,'vsCombinedTeam');
-   const contributor=p=>node('span',p.initials,p.id===b.id?'vsResultLeader':p.id===a.id?'vsResultChallenger':'');
-   for(const s of result.combined.selections){
-    const row=node('div',undefined,'vsCombinedRow'),pick=squadPick(s),owners=node('div',undefined,'vsContributors');
-    pick.querySelector('.vsCompactPick').prepend(node('span',s.position==='MAN'?'MN':s.position,'vsCombinedPosition'));
-    for(const p of s.contributors)owners.append(contributor(p));
-    row.append(pick,owners);team.append(row);
-   }content.append(team);
-   for(const p of result.combined.contributions){const contribution=node('p');contribution.append(contributor(p),document.createTextNode(' · '+p.count+' CONTRIBUTIONS'));content.append(contribution);}button('BACK TO RESULT',finalResult);
-  });
-  if(result.acceptingEntries)button('INVITE ANOTHER',()=>share('invite'));
-  if(result.full)button('START A NEW CHALLENGE',startNewChallenge);
-  button('PLAY TOMORROW',tomorrow);
-  button('REFRESH STANDINGS',async()=>{result=await request('/'+challengeId+'/results/'+a.id);finalResult();});
+  pageSections(true);
  }
+ function pageSections(revealed){
+  const {entrant:a,opponent:b}=result.matchup;
+  function section(label){const box=node('section',undefined,'vsPageSection');box.append(node('h2',label));content.append(box);return box;}
+  const league=section('LEAGUE TABLE'),combined=section(intro.gameMode==='express'?'COMBINED VI':'COMBINED XI');
+  if(!revealed){league.append(node('p','AVAILABLE AFTER THE REVEAL'));combined.append(node('p','AVAILABLE AFTER THE REVEAL'));return;}
+  if(result.standings.length>a.resultVersion)league.append(node('p','LATEST STANDINGS · MATCH ABOVE IS HISTORICAL'));
+  const table=node('table',undefined,'vsStandings leaderboardTable'),thead=node('thead'),head=node('tr'),body=node('tbody');
+  for(const label of ['POS','','SCORE','GUESSES',''])head.append(node('th',label));
+  head.lastChild.className='wideCubes';head.lastChild.append(node('span','TEAM','resultTeamHeading'));thead.append(head);table.append(thead,body);
+  for(const p of result.standings){
+   const row=node('tr'),name=node('td'),toggle=node('button',p.initials,'resultName');toggle.type='button';toggle.setAttribute('aria-expanded','false');name.append(toggle);
+   row.append(node('td',p.rank),name,node('td',p.score.toLocaleString('en-GB')),node('td',p.guesses));
+   const cubes=node('td',undefined,'wideCubes'),strip=node('div',undefined,'resultStrip');
+   for(const pick of p.selections)strip.append(resultCubes(scoreAnswer(pick),true));
+   cubes.append(strip);row.append(cubes);body.append(row);
+   toggle.onclick=()=>{
+    const expanded=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!expanded));
+    if(expanded){row.nextElementSibling.remove();return;}
+    const detail=node('tr',undefined,'vsLeagueDetail'),cell=node('td');cell.colSpan=5;
+    const panel=node('div',undefined,'closedResultPanel'),heading=node('div',undefined,'closedHeading');heading.append(node('h2',p.initials));panel.append(heading,node('p','RANK #'+p.rank+' · SCORE '+p.score+' · GUESSES '+p.guesses,'closedMetrics'));
+    for(const pick of p.selections){const points=node('span',pick.points+' PTS','vsDetailPoints');panel.append(resultAnswerRow(scoreAnswer(pick),points));}cell.append(panel);
+    detail.append(cell);row.after(detail);
+   };
+  }
+  league.append(table);button('REFRESH STANDINGS',async()=>{result=await request('/'+challengeId+'/results/'+a.id);finalResult();},league);
+  combined.append(node('p','COMBINED SCORE · '+result.combined.score));
+  const team=node('div',undefined,'vsCombinedTeam closedResultPanel');
+  const contributor=p=>node('span',p.initials,p.id===b.id?'vsResultLeader':p.id===a.id?'vsResultChallenger':'');
+  for(const s of result.combined.selections){
+   const owners=node('span',undefined,'vsContributors');
+   owners.append(node('span',s.points+' PTS','vsDetailPoints'));const names=node('span',undefined,'vsContributorNames');for(const p of s.contributors)names.append(contributor(p));owners.append(names);team.append(resultAnswerRow(scoreAnswer(s),owners));
+  }
+  combined.append(team);
+  for(const p of result.combined.contributions){const contribution=node('p');contribution.append(contributor(p),document.createTextNode(' · '+p.count+' CONTRIBUTIONS'));combined.append(contribution);}
+  const actions=section('SHARE');button('SEND RESULT BACK',()=>share('result',challengeId,a.id),actions);
+  if(result.acceptingEntries)button('INVITE ANOTHER',()=>share('invite'),actions);
+  if(result.full)button('START A NEW CHALLENGE',startNewChallenge,actions);
+  button('PLAY TOMORROW',tomorrow,actions);
+ }
+ function scoreAnswer(p){return {...p,clubTier:[0,13,8,5,3,1].indexOf(p.multiplier),contributions:(p.clubs||[p.clubSeasonId]).map(()=>({}))};}
+
  function addAction(parent,mode){
   const b=node('button','','completeButton');b.append(node('span','CHALLENGE A FRIEND'));b.type='button';b.dataset.vsMode=mode;
   const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.setAttribute('focusable','false');icon.setAttribute('class','vsChallengeIcon');

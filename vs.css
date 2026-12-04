@@ -1,5 +1,75 @@
-.vsDialog{background:#000;color:#fff;border:2px solid #00ffff;width:min(650px,calc(100% - 28px));max-height:90dvh;padding:16px;box-sizing:border-box;font:inherit;overflow-y:auto;}
-.vsDialog::backdrop{background:#000c;}
+.vsDialog{background:#000;color:#fff;width:100%;max-width:1200px;min-height:100dvh;margin:0 auto;padding:16px;box-sizing:border-box;font:inherit;}
+.vsDialog[hidden]{display:none;}
+.vsDialog #vsTitle:focus{outline:none;}
+.vsDialog>.pageHeader{margin-bottom:24px;}
+.vsPageFooter{margin-top:36px;}
+body.vsPageOpen{margin:0;padding:0;min-width:0;}
+body.vsPageOpen> :not(#vsDialog){display:none!important;}
+.vsPageSection{border-top:2px solid #00ff00;margin-top:36px;padding-top:20px;}
+.vsPageSection h2{color:#00ff00;font-size:clamp(18px,4vw,26px);margin:0 0 24px;}
+.vsLeaguePick{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;padding:8px 0;}
+.vsLeagueDetail{color:#fff!important;}
+.vsAwarded .playerName,.vsAwarded .feedbackRarity,.vsAwarded .feedbackClub{display:none;}
+.vsAwarded{min-height:90px!important;align-items:center;}
+.vsAwardPoints{font-size:18px;}
+.vsDialog .vsBoardNames{top:0;}
+.vsDialog .vsRevealDock{position:static;}
+@media(max-width:540px){
+ .vsDialog{padding:12px 8px;}
+ .vsDialog .vsAnswer.answerFeedback .playerName{font-size:16px;line-height:1.4;}
+ .vsDialog .vsAnswer .feedbackClub,.vsDialog .vsAnswer .feedbackRarity{font-size:13px;line-height:1.5;}
+ .vsDialog .vsAnswer .feedbackPoints{font-size:20px;}
+ .vsDialog .vsTeamScore{font-size:16px;padding:16px 0;}
+ .vsDialog .vsStandings{font-size:14px;}
+ .vsDialog .completeTitle{font-size:24px;}
+ .vsDialog .vsCombinedRow .vsCompactPick{font-size:12px;line-height:1.5;}
+ .vsDialog .vsCombinedRow .vsCompactPick::before,.vsDialog .vsCombinedRow .vsCompactPick::after{display:none;}
+}
+.vsStandings .resultName{min-height:44px;text-decoration:underline;text-underline-offset:5px;}
+.vsStandings .resultName::after{content:' ▾';font-size:12px;}
+.vsStandings .resultName[aria-expanded=true]::after{content:' ▴';}
+.vsAwardPoints{color:#fff;}
+.vsLeftWon .vsBoardSide:first-child .vsAwardPoints{color:var(--team-left);}
+.vsRightWon .vsBoardSide:last-child .vsAwardPoints{color:var(--team-right);}
+.vsDialog .vsStandings{font-size:22px;text-align:left;}
+.vsDialog .vsStandings .resultName{min-height:0;text-decoration:none;}
+.vsDialog .vsStandings .resultName::after{content:none;}
+.vsDialog .closedResultPanel{text-align:left;font-size:22px;}
+.vsDialog .closedAnswer{grid-template-columns:3ch 24px 3ch minmax(0,1fr) 7ch;}
+.vsDialog .vsContributors{padding:0;font-size:inherit;}
+.vsContributorNames{display:flex;flex-direction:column;gap:6px;}
+.vsResultName{display:inline-block;position:relative;}
+.vsWinnerBall{width:24px;height:24px;position:absolute;right:calc(100% + 8px);top:50%;margin-top:-12px;}
+.vsDialog .vsBoard{font-weight:bold;}
+.vsDialog .vsBoard .vsCompactName{color:#fff;}
+.vsDialog .vsActive.vsBoardRow{column-gap:12px;}
+.vsDialog .vsActive>.vsPosition{padding:0;border:0;}
+.vsDialog .vsActive .vsAnswer.answerFeedback{padding:8px 0;column-gap:14px;}
+@media(max-width:540px){
+ .vsDialog .vsActive.vsBoardRow{column-gap:6px;}
+ .vsDialog .vsActive .vsAnswer.answerFeedback{column-gap:8px;}
+}
+@media(min-width:800px){
+ .vsDialog .vsCombinedTeam .closedAnswer{grid-template-columns:3ch 24px 3ch minmax(0,1fr) 12ch;}
+ .vsDialog .vsCombinedTeam .vsContributors{flex-direction:row;align-items:center;justify-content:flex-end;gap:12px;}
+}
+@media(min-width:541px) and (max-width:799px){
+ .vsDialog .vsCombinedTeam .vsContributors{flex-direction:column-reverse;}
+}
+.vsDialog .vsDetailPoints{font-size:14px;white-space:nowrap;}
+.vsDialog .vsAnswer.answerFeedback{text-align:center;align-items:center;grid-template-columns:clamp(44px,8vw,104px) minmax(0,1fr);}
+.vsDialog .vsBoardSide:first-child .vsAnswer{grid-template-columns:minmax(0,1fr) clamp(44px,8vw,104px);}
+.vsDialog .vsBoardSide:first-child .vsAnswer>div{grid-column:1;grid-row:1;}
+.vsDialog .vsBoardSide:first-child .vsAnswer>.feedbackBall{grid-column:2;grid-row:1;}
+.vsDialog .vsAnswer>.feedbackBall{align-self:center;justify-self:center;}
+@media(max-width:540px){
+ .vsDialog .vsStandings,.vsDialog .closedResultPanel{font-size:16px;}
+ .vsDialog .closedResultPanel{padding:10px;}
+ .vsDialog .closedAnswer{grid-template-columns:2ch 24px 2ch minmax(0,1fr) 3ch;gap:5px;}
+ .vsDialog .vsDetailPoints{display:none;}
+ .vsDialog .vsAnswer.answerFeedback{grid-template-columns:44px minmax(0,1fr);padding:6px 0;gap:3px;}
+ .vsDialog .vsBoardSide:first-child .vsAnswer{grid-template-columns:minmax(0,1fr) 44px;}
+}
 .completeButton[data-vs-mode]{display:inline-flex;align-items:center;justify-content:center;gap:10px;}
 .vsChallengeIcon{width:22px;height:22px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;}
 .vsDialog .completeHeading{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:8px;}
@@ -61,8 +131,8 @@
 .vsBoardRow:not(.vsBoardNames){border-bottom:0;gap:4px;padding:6px 0;}
 .vsPending .vsBoardSide{white-space:nowrap;overflow:hidden;color:#fff;}
 .vsBoardSide,.vsPosition{border:2px solid transparent;}
-.vsLeftWon>.vsPosition,.vsLeftWon .vsBoardSide:first-child .vsCompactName{color:var(--team-left);}
-.vsRightWon>.vsPosition,.vsRightWon .vsBoardSide:last-child .vsCompactName{color:var(--team-right);}
+.vsLeftWon>.vsPosition{color:var(--team-left);}
+.vsRightWon>.vsPosition{color:var(--team-right);}
 .vsPositionDraw>.vsPosition{color:#fff;}
 .vsActive.vsLeftWon>.vsBoardSide:first-child{border:2px dotted var(--team-left);}
 .vsActive.vsRightWon>.vsBoardSide:last-child{border:2px dotted var(--team-right);}
@@ -104,6 +174,19 @@
 @media(max-width:540px){.vsCombinedRow{grid-template-columns:minmax(0,1fr) 32px;gap:6px;}.vsContributors,.vsCompactPoints{font-size:10px;}.vsCombinedRow summary{grid-template-columns:minmax(0,1fr) 51px;gap:4px;}.vsCombinedRow .vsCompactPick{gap:4px;}.vsCombinedRow .vsCompactName{flex-basis:auto;}.vsCombinedRow .vsCompactPick::before,.vsCombinedRow .vsCompactPick::after{min-width:3px;flex-basis:3px;}}
 .vsAnswer.answerFeedback .playerName{font-size:18px;}
 .vsAnswer.answerFeedback{padding:8px 6px;min-height:0;}
-@media(min-width:800px){.vsDialog:has(.vsBoard){width:min(960px,calc(100% - 28px));}.vsCompactPick{font-size:16px;}.vsAnswer.answerFeedback .playerName{font-size:22px;}.vsAnswer .feedbackClub,.vsAnswer .feedbackRarity{font-size:16px;}}
+@media(min-width:800px){.vsCompactPick{font-size:16px;}.vsAnswer.answerFeedback .playerName{font-size:22px;}.vsAnswer .feedbackClub,.vsAnswer .feedbackRarity{font-size:16px;}}
 @media(max-width:540px){.vsTeamScore{font-size:12px;padding:12px 4px;}.vsBoardNames{grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);}.vsCompactPick{gap:3px;font-size:9px;flex-wrap:wrap;}.vsCompactName{flex-basis:100%;}.vsAnswer.answerFeedback .playerName{font-size:12px;}.vsAnswer.answerFeedback{padding:6px 4px;min-height:0;}.vsActive.vsBoardRow{grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);gap:4px;}.vsActive>.vsPosition{padding:2px;}.vsBoardRow:not(.vsBoardNames){padding:4px 0;}}
 @media(prefers-reduced-motion:no-preference){.vsSelection{animation:vsAppear .35s ease-out;}@keyframes vsAppear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}}
+
+/* Keep answer text on the same centreline as the compact squad rows. */
+.vsDialog .vsActive.vsBoardRow{grid-template-columns:minmax(0,1fr) 50px minmax(0,1fr);column-gap:4px;}
+.vsDialog .vsActive .vsAnswer.answerFeedback{display:block;position:relative;padding:8px 0;}
+.vsDialog .vsActive .vsAnswer.answerFeedback.vsAwarded{display:flex;align-items:center;justify-content:center;}
+.vsDialog .vsActive .vsAnswer>div{box-sizing:border-box;width:100%;padding-inline:0;}
+.vsDialog .vsActive .vsAnswer>.feedbackBall{position:absolute;top:50%;margin-top:-12px;left:calc((clamp(44px,8vw,104px) - 24px)/2);}
+.vsDialog .vsActive .vsBoardSide:first-child .vsAnswer>.feedbackBall{left:auto;right:calc((clamp(44px,8vw,104px) - 24px)/2);}
+@media(max-width:540px){
+ .vsDialog .vsActive.vsBoardRow{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);}
+ .vsDialog .vsActive .vsAnswer>.feedbackBall{left:12px;margin-top:-10px;}
+ .vsDialog .vsActive .vsBoardSide:first-child .vsAnswer>.feedbackBall{left:auto;right:12px;}
+}
