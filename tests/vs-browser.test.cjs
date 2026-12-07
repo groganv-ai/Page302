@@ -36,7 +36,7 @@ async function complete(page,mode,seed=0){
 test('Quick VI and Full XI leaderboard tabs share one player rarity pool',{timeout:60000},async()=>{
  const {store,browser,player,errors}=await fixture();
  try{
-  const page=await player();await page.click('#playExpress');await complete(page,'express');await page.click('#submitQuickScore');
+  const page=await player();await page.click('#expressTab');await page.click('#playMode');await complete(page,'express');await page.click('#submitQuickScore');
   await page.waitForFunction(()=>document.getElementById('submitQuickScore').textContent==='SAVED');
   await page.click('#continueFull');await complete(page,'full');await page.click('#submitScoreButton');await page.waitForFunction(()=>scoreAttempt.saved);
   await page.locator('#gameCompleteOverlay .completeDismiss').click();store.now=()=>new Date('2100-01-01');const snapshot=store.finalize('003');
@@ -56,7 +56,7 @@ test('Quick VI and Full XI leaderboard tabs share one player rarity pool',{timeo
 for(const mode of ['express','full'])test(mode+' VS create, accept, reveal, multiplayer, historical result, tomorrow and mobile layout',{timeout:60000},async()=>{
  const {store,browser,player,errors}=await fixture();
  try{
-  const a=await player();await a.click(mode==='express'?'#playExpress':'#playFull');await complete(a,mode);
+  const a=await player();await a.click(mode==='express'?'#expressTab':'#fullTab');await a.click('#playMode');await complete(a,mode);
   await a.click('[data-vs-mode="'+mode+'"]');await a.waitForFunction(()=>window.sharedText?.includes('VS CHALLENGE'));
   const invite=await a.evaluate(()=>window.sharedText),url=invite.split('\n').at(-1);
   await a.locator('#vsDialog .completeDismiss').click();await a.getByRole('button',{name:'VS',exact:true}).click();
@@ -137,7 +137,7 @@ for(const mode of ['express','full'])test(mode+' VS create, accept, reveal, mult
   // Previously shared matchup rows and squads must remain unchanged.
   const original=store.db.prepare('SELECT id,submission_id,opponent_id FROM vs_participants ORDER BY id').all();
   await a.locator('#vsDialog .completeDismiss').click();await a.evaluate(()=>{void newGame();});await a.click('#confirmNewGame');
-  await a.locator('#playExpress').waitFor();await a.click(mode==='express'?'#playExpress':'#playFull');await complete(a,mode,5);
+  await a.locator('#playMode').waitFor();await a.click(mode==='express'?'#expressTab':'#fullTab');await a.click('#playMode');await complete(a,mode,5);
   await a.evaluate(()=>window.sharedText='');await a.click('[data-vs-mode="'+mode+'"]');await a.waitForFunction(()=>window.sharedText?.includes('VS CHALLENGE'));
   const newUrl=await a.evaluate(()=>window.sharedText.split('\n').at(-1));assert.notEqual(newUrl,url);
   assert.equal(store.db.prepare('SELECT count(*) n FROM submissions').get().n,4);
@@ -146,20 +146,20 @@ for(const mode of ['express','full'])test(mode+' VS create, accept, reveal, mult
   const otherId='latest_completed_challenge_00000001';
   const cInput=await c.evaluate(mode=>({...((mode==='express'?page302Express.state().completed.express:scoreAttempt).receipt),gameMode:mode}),mode);
   await new VSStore(sqliteBinding(store.db)).create({...cInput,challengeId:otherId});
-  await a.locator('#vsDialog .completeDismiss').click();await a.evaluate(()=>{void newGame();});await a.click('#confirmNewGame');await a.click(mode==='express'?'#playExpress':'#playFull');
+  await a.locator('#vsDialog .completeDismiss').click();await a.evaluate(()=>{void newGame();});await a.click('#confirmNewGame');await a.click(mode==='express'?'#expressTab':'#fullTab');await a.click('#playMode');
   await a.evaluate(()=>{currentGame.totalGuesses=2;saveGameProgress();});await a.evaluate(()=>page302Express.settled());
   await a.goto('http://localhost:8766/?vs='+otherId);await a.getByRole('button',{name:'NEW GAME',exact:true}).click();
   await a.getByRole('button',{name:'ENTER THIS SQUAD',exact:true}).click();await a.getByRole('button',{name:'KICK OFF',exact:true}).waitFor();
   assert.equal(await a.evaluate(()=>currentGame.totalGuesses),2);assert.equal(await a.evaluate(()=>Object.keys(squadDisplay).length),0);
   assert.equal(store.db.prepare('SELECT count(*) n FROM submissions').get().n,4);
-  assert.equal(await a.evaluate(()=>APP_BUILD),'v4.1.70_002');
-  assert.equal(await a.locator('#buildLabel').textContent(),'v4.1.70_002');
+  assert.equal(await a.evaluate(()=>APP_BUILD),'v4.1.84_002');
+  assert.equal(await a.locator('#buildLabel').textContent(),'v4.1.84_002');
  }finally{await browser.close();store.close();}
 });
 test('animated reveal replaces answers with points before totals rise',{timeout:30000},async()=>{
  const {store,browser,player,errors}=await fixture();
  try{
-  const a=await player();await a.click('#playExpress');await complete(a,'express');await a.click('[data-vs-mode="express"]');await a.waitForFunction(()=>window.sharedText?.includes('VS CHALLENGE'));
+  const a=await player();await a.click('#expressTab');await a.click('#playMode');await complete(a,'express');await a.click('[data-vs-mode="express"]');await a.waitForFunction(()=>window.sharedText?.includes('VS CHALLENGE'));
   const b=await player(await a.evaluate(()=>window.sharedText.split('\n').at(-1)),true);
   await b.emulateMedia({reducedMotion:'no-preference'});
   await b.getByRole('button',{name:'NEW GAME',exact:true}).click();await b.waitForFunction(()=>page302Express.state().activeMode==='express'&&!document.getElementById('vsDialog').open);await complete(b,'express',2);await b.click('[data-vs-mode="express"]');
@@ -192,14 +192,14 @@ test('animated reveal replaces answers with points before totals rise',{timeout:
 for(const mode of ['express','full'])test(mode+' joins with a code from another browser without submitting again',{timeout:60000},async()=>{
  const {store,browser,player,errors}=await fixture();
  try{
-  const creator=await player();await creator.click(mode==='express'?'#playExpress':'#playFull');await complete(creator,mode);
+  const creator=await player();await creator.click(mode==='express'?'#expressTab':'#fullTab');await creator.click('#playMode');await complete(creator,mode);
   await creator.click('[data-vs-mode="'+mode+'"]');await creator.waitForFunction(()=>window.sharedText?.includes('VS CHALLENGE'));
   const url=await creator.evaluate(()=>window.sharedText.split('\n').at(-1));
-  const other=await player();await other.click(mode==='express'?'#playExpress':'#playFull');await complete(other,mode,2);
+  const other=await player();await other.click(mode==='express'?'#expressTab':'#fullTab');await other.click('#playMode');await complete(other,mode,2);
   await other.click(mode==='express'?'#submitQuickScore':'#submitScoreButton');
   await other.waitForFunction(mode=>!!(mode==='express'?page302Express.state().completed.express:scoreAttempt)?.receipt,mode);
   const receipt=await other.evaluate(mode=>(mode==='express'?page302Express.state().completed.express:scoreAttempt).receipt,mode);
-  const visitor=await player();await visitor.click(mode==='express'?'#playExpress':'#playFull');
+  const visitor=await player();await visitor.click(mode==='express'?'#expressTab':'#fullTab');await visitor.click('#playMode');
   await visitor.evaluate(()=>{currentGame.totalGuesses=3;saveGameProgress();});await visitor.evaluate(()=>page302Express.settled());
   await visitor.goto(url);await visitor.getByRole('button',{name:'USE A CODE',exact:true}).click();
   await visitor.getByLabel('INITIALS',{exact:true}).fill(receipt.initials.toLowerCase());await visitor.getByLabel('CODE',{exact:true}).fill('000000');
@@ -217,7 +217,7 @@ for(const mode of ['express','full'])test(mode+' full 20-entry chain shares resu
  const {store,browser,player,errors}=await fixture();
  const {VSStore}=await import('../backend/cloudflare/vs-store.mjs');const vs=new VSStore(sqliteBinding(store.db));
  try{
-  const creator=await player();await creator.click(mode==='express'?'#playExpress':'#playFull');await complete(creator,mode);
+  const creator=await player();await creator.click(mode==='express'?'#expressTab':'#fullTab');await creator.click('#playMode');await complete(creator,mode);
   await creator.click('[data-vs-mode="'+mode+'"]');await creator.waitForFunction(()=>window.sharedText?.includes('VS CHALLENGE'));
   const url=await creator.evaluate(()=>window.sharedText.split('\n').at(-1)),id=new URL(url).searchParams.get('vs');
   const source=await creator.evaluate(mode=>mode==='express'?page302Express.state().completed.express:scoreAttempt,mode);
@@ -249,7 +249,7 @@ for(const mode of ['express','full'])test(mode+' full 20-entry chain shares resu
   assert.equal((await vs.intro(nextId)).players[0].reference,saved.reference);
   assert.equal(store.db.prepare('SELECT count(*) n FROM submissions').get().n,21);
   // A full-chain visitor can share the results or continue their current progress.
-  const visitor=await player();await visitor.click(mode==='express'?'#playExpress':'#playFull');
+  const visitor=await player();await visitor.click(mode==='express'?'#expressTab':'#fullTab');await visitor.click('#playMode');
   await visitor.evaluate(()=>{currentGame.totalGuesses=3;saveGameProgress();});await visitor.evaluate(()=>page302Express.settled());
   await visitor.goto(url);await visitor.waitForFunction(()=>document.getElementById('vsTitle').textContent==='CHALLENGE FULL');
   assert.equal(await visitor.getByRole('button',{name:'NEW GAME',exact:true}).count(),0);
