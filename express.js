@@ -153,16 +153,28 @@
  const drawFormationBefore=drawFormation;
  drawFormation=function(){drawFormationBefore();document.getElementById('formationDisplay').hidden=express();};
  function countSix(){return slotIds().filter((id,i)=>model.getExpressSlots().includes(id)&&squadDisplay[i]).length;}
+ let selectedMode="express";
+ function selectMode(mode){if(choice.hidden){choose(mode);return;}selectedMode=mode;drawModeStatus();}
  function drawModeStatus(){
   if(!attempt)return;
-  document.querySelector('.modeTabs').hidden=!active();
+  const tabs=document.querySelector('.modeTabs');
+  const tabParent=choice.hidden?choice.parentElement:document.getElementById('modeCards');
+  if(tabs.parentElement!==tabParent){
+   if(choice.hidden)choice.before(tabs);else tabParent.prepend(tabs);
+  }
+  tabs.hidden=recovery;
   document.getElementById('squadBoard').hidden=!choice.hidden||!active();
   document.querySelector('.modeStatus').hidden=!choice.hidden||!active();
   document.getElementById('fullInProgress').hidden=!express()||Object.keys(squadDisplay).length===countSix();
   document.querySelectorAll('[data-play-mode]').forEach(button=>{
-   const selected=button.dataset.playMode===active();button.setAttribute('aria-selected',String(selected));
-   button.tabIndex=selected||!active()&&button.dataset.playMode==='express'?0:-1;
+   const selected=button.dataset.playMode===(choice.hidden?active():selectedMode);button.setAttribute('aria-selected',String(selected));
+   button.tabIndex=selected?0:-1;
+   button.setAttribute('aria-controls',choice.hidden?'squadBoard':'modeCards');
   });
+  choice.querySelectorAll('.modeCard').forEach(card=>{
+   card.classList.toggle('isSelected',card.getAttribute('aria-labelledby')===(selectedMode==='express'?'expressTab':'fullTab'));
+  });
+  document.getElementById('modeCards').dataset.selected=selectedMode;
   document.dispatchEvent(new Event('page302modechange'));
  }
  const submit=submitAnswer;
@@ -296,6 +308,7 @@
   document.getElementById('modeResume').hidden=!resume||recovery;
   document.getElementById('continueMode').textContent='CONTINUE '+(express()?'QUICK VI':'FULL XI');
   document.getElementById('modeCards').hidden=resume||recovery;
+  selectedMode=active()||'express';
   choice.hidden=false;
   drawModeStatus();
  }
@@ -318,12 +331,11 @@
   if(mode==='full'&&squadComplete())completeGame({reopen:true});
  }
  const choice=document.createElement('section');choice.id='modeChoice';choice.hidden=true;choice.setAttribute('aria-labelledby','modeChoiceTitle');
- choice.innerHTML='<h2 id="modeChoiceTitle" tabindex="-1">CHOOSE YOUR GAME</h2><p>SAME DAILY PUZZLE. SAME CLUBS. SAME SCORING.</p><div id="modeRecovery" hidden><p id="modeRecoveryText"></p><button type="button" id="recoveryNewGame">NEW GAME</button></div><div id="modeResume" hidden><button id="continueMode" type="button"></button><button id="changeMode" type="button">CHOOSE MODE</button></div><div id="modeCards"><section class="modeCard"><h3>QUICK VI</h3><p>6 PLAYERS</p><p>NO MANAGER</p><p aria-hidden="true">&nbsp;</p><button type="button" id="playExpress">PLAY QUICK VI</button></section><section class="modeCard"><h3>FULL XI</h3><p>11 PLAYERS</p><p>MANAGER BONUS</p><p>DAILY RANKED LEADERBOARD</p><button type="button" id="playFull">PLAY FULL XI</button></section></div><button type="button" id="modeChoiceBack" hidden>BACK</button>';
+ choice.innerHTML='<h2 id="modeChoiceTitle" tabindex="-1">CHOOSE YOUR GAME</h2><p>SAME DAILY PUZZLE. SAME CLUBS. SAME SCORING.</p><p class="modeShared">DAILY LEADERBOARD IN BOTH MODES</p><div id="modeRecovery" hidden><p id="modeRecoveryText"></p><button type="button" id="recoveryNewGame">NEW GAME</button></div><div id="modeResume" hidden><button id="continueMode" type="button"></button><button id="changeMode" type="button">CHOOSE MODE</button></div><div id="modeCards"><div class="modeComparison"><section class="modeCard" aria-labelledby="expressTab"><p>6 PLAYERS</p><p>NO MANAGER</p></section><section class="modeCard" aria-labelledby="fullTab"><p>11 PLAYERS</p><p>MANAGER BONUS</p></section></div><button type="button" id="playMode">PLAY</button></div><button type="button" id="modeChoiceBack" hidden>BACK</button>';
  document.getElementById('squadBoard').before(choice);
  document.getElementById('squadBoard').hidden=true;
  document.getElementById('recoveryNewGame').onclick=async()=>{choice.hidden=true;await newGame();if(recovery)showChoice(false);};
- document.getElementById('playExpress').onclick=()=>choose('express');
- document.getElementById('playFull').onclick=()=>choose('full');
+ document.getElementById('playMode').onclick=()=>choose(selectedMode);
  document.getElementById('continueMode').onclick=()=>choose(active());
  document.getElementById('changeMode').onclick=()=>{document.getElementById('modeCards').hidden=false;document.getElementById('modeResume').hidden=true;document.getElementById('modeChoiceBack').hidden=false;};
  document.getElementById('modeChoiceBack').onclick=()=>{choice.hidden=true;drawModeStatus();};
@@ -334,11 +346,17 @@
  document.getElementById('squadBoard').setAttribute('role','tabpanel');
  document.getElementById('squadBoard').setAttribute('aria-labelledby','expressTab fullTab');
  header.querySelectorAll('button').forEach(button=>{
-  button.onclick=()=>choose(button.dataset.playMode);
+  button.onclick=()=>selectMode(button.dataset.playMode);
   button.onkeydown=event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){
    event.preventDefault();const mode=event.key==='Home'?'express':event.key==='End'?'full':button.dataset.playMode==='express'?'full':'express';
-   choose(mode);document.querySelector('[data-play-mode="'+mode+'"]').focus();
+   selectMode(mode);document.querySelector('[data-play-mode="'+mode+'"]').focus();
   }};
+ });
+ choice.querySelectorAll('.modeCard').forEach(card=>{
+  card.onclick=()=>{
+   const tab=document.getElementById(card.getAttribute('aria-labelledby'));
+   tab.click();tab.focus({preventScroll:true});
+  };
  });
  const status=document.createElement('div');status.className='modeStatus';status.hidden=true;
  status.innerHTML='<span id="fullInProgress" hidden>FULL XI IN PROGRESS</span><p id="expressNotice" role="status"></p>';

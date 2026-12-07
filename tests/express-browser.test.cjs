@@ -51,7 +51,7 @@ test('Quick VI submission freezes guesses and projected awarded points across Fu
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
   const {page,posts,errors}=await setup(browser,{mobile:true});
-  await page.click('#playFull');await fill(page,[3,4]);
+  await page.click('#fullTab');await page.click('#playMode');await fill(page,[3,4]);
   await page.click('#expressTab');
   const slots=await page.locator('.positionPick:visible:not(:disabled)').evaluateAll(es=>es.map(e=>Number(e.dataset.slot)));
   await fill(page,slots);await settled(page);
@@ -81,17 +81,43 @@ test('playable Express, Full continuation, sharing, locked submission and mobile
   assert.equal(await page.locator('dialog[open]').count(),0);
   assert.equal(await page.locator('.clubPick:visible').count(),pack.clubs.length);
   assert.equal(await page.evaluate(()=>window.scrollY),0);
-  assert.equal(await page.locator('[role=tab][aria-selected=true]').count(),0);
+  assert.equal(await page.locator('[role=tab][aria-selected=true]').count(),1);
   assert.equal(await page.locator('#squadBoard').isVisible(),false);
-  assert.equal(await page.locator('.modeTabs').isVisible(),false);
+  assert.equal(await page.locator('#expressTab').isVisible(),true);
+  await page.click('#fullTab');
+  assert.equal(await page.locator('#modeChoice').isVisible(),true);
+  assert.equal(await page.locator('#fullTab').getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('#fullTab').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(0, 255, 255)');
+  assert.deepEqual(await page.locator('#modeCards').evaluate(e=>[getComputedStyle(e,'::before').gridColumnStart,getComputedStyle(e,'::after').gridColumnStart,getComputedStyle(e,'::after').borderTopStyle]),['2','1','dashed']);
+  assert.equal(await page.locator('.modeCard[aria-labelledby=fullTab]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(0, 0, 0)');
+  assert.equal(await page.locator('.modeCard[aria-labelledby=expressTab]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await page.locator('#modeChoice').evaluate(e=>e.querySelector('h2').getBoundingClientRect().bottom<e.querySelector('#expressTab').getBoundingClientRect().top),true);
+  assert.equal(await page.getByText('6 PLAYERS',{exact:true}).isVisible(),true);
+  assert.equal(await page.getByText('11 PLAYERS',{exact:true}).isVisible(),true);
+  assert.equal(await page.locator('#modeCards button:not([role=tab])').count(),1);
+  assert.equal(await page.locator('#buildLabel').textContent(),'v4.1.84_002');
+  await page.locator('#fullTab').press('ArrowLeft');
+  assert.equal(await page.locator('#expressTab').getAttribute('aria-selected'),'true');
+  assert.deepEqual(await page.locator('#modeCards').evaluate(e=>[getComputedStyle(e,'::before').gridColumnStart,getComputedStyle(e,'::after').gridColumnStart]),['1','2']);
+  assert.equal(await page.locator('.modeCard[aria-labelledby=expressTab]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(0, 0, 0)');
   const cards=await page.locator('.modeCard').evaluateAll(es=>es.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));
   assert.deepEqual(cards[0],cards[1]);
   fs.mkdirSync(path.join(root,'outputs/express'),{recursive:true});
   await page.screenshot({path:path.join(root,'outputs/express/choice-desktop.png'),fullPage:true});
-  await page.click('#playExpress');await settled(page);
+  await page.setViewportSize({width:360,height:800});
+  await page.getByText('MANAGER BONUS',{exact:true}).click();
+  assert.equal(await page.locator('#fullTab').getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('#modeChoice').isVisible(),true);
+  await page.locator('.modeCard[aria-labelledby=expressTab]').click({position:{x:5,y:5}});
+  assert.equal(await page.locator('#expressTab').getAttribute('aria-selected'),'true');
+  assert.equal(await page.evaluate(()=>page302Express.state().activeMode),null);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.locator('.teamPanel').screenshot({path:path.join(root,'outputs/express/choice-mobile.png')});
+  await page.setViewportSize({width:1100,height:1000});
+  await page.click('#expressTab');await page.click('#playMode');await settled(page);
   assert.equal(await page.locator('.positionPick:visible').count(),6);
   assert.equal(await page.locator('#modeChoice').isVisible(),false);
-  assert.equal(await page.locator('.modeTabs').isVisible(),true);
+  assert.equal(await page.locator('#expressTab').isVisible(),true);
   assert.equal(await page.locator('#expressTab').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
   assert.equal(await page.locator('#expressTab').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(0, 0, 255)');
   assert.equal(await page.locator('.managerPick:visible').count(),0);
@@ -157,7 +183,7 @@ test('hidden answers, two-tab stale writes, legacy migration and rollover',async
  try{
   const {page,context,errors}=await setup(browser,{mobile:true});
   await page.screenshot({path:path.join(root,'outputs/express/choice-mobile.png'),fullPage:true});
-  await page.click('#playFull');await settled(page);
+  await page.click('#fullTab');await page.click('#playMode');await settled(page);
   await fill(page,[12,3,4,1,6,7,10,0,2]);
   const before=await stats(page);
   await page.click('#expressTab');await settled(page);
@@ -178,7 +204,7 @@ test('hidden answers, two-tab stale writes, legacy migration and rollover',async
   const migrated=await setup(browser,{legacy});
   assert.equal(await migrated.page.evaluate(()=>page302Express.state().activeMode),null);
   assert.deepEqual(await stats(migrated.page),await stats(other));
-  await migrated.page.click('#playExpress');await settled(migrated.page);
+  await migrated.page.click('#expressTab');await migrated.page.click('#playMode');await settled(migrated.page);
   assert.ok(await migrated.page.evaluate(()=>localStorage.getItem('page302.progress.v1.003')));
   // Release rollover invalidates all tabs without moving old answers to a new pack.
   await migrated.page.evaluate(()=>{window.PAGE302_RELEASES_ENABLED=true;releaseState={enabled:true,currentPack:'004',currentRevision:'next'};});
@@ -195,7 +221,7 @@ test('corrupt saves are preserved, explicit reset recovers, and draft/browser hi
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
   const {page,errors}=await setup(browser);
-  await page.click('#playExpress');await settled(page);
+  await page.click('#expressTab');await page.click('#playMode');await settled(page);
   await fill(page,[0]);
   await page.fill('#answer','PARTIAL');await settled(page);
   await page.reload();await page.waitForFunction(()=>progressReady);assert.equal(await page.locator('#modeChoice').isVisible(),false);
@@ -210,7 +236,7 @@ test('corrupt saves are preserved, explicit reset recovers, and draft/browser hi
   assert.equal(await page.locator('#modeRecovery').isVisible(),true);
   await page.click('#recoveryNewGame');await page.click('#confirmNewGame');
   await page.waitForFunction(()=>!document.getElementById('modeRecovery').hidden===false);
-  await settled(page);await page.click('#playExpress');
+  await settled(page);await page.click('#expressTab');await page.click('#playMode');
   assert.equal(Object.keys((await stats(page)).squad).length,0);
   await fill(page,[0]);assert.equal(Object.keys((await stats(page)).squad).length,1);
   assert.deepEqual(errors,[]);
